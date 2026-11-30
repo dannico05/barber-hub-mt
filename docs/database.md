@@ -264,7 +264,7 @@ Aceptar la invitación de un colaborador (RF-06) es una ruta pública, `POST /ap
 2. **Fijar la barbería de cada una.** `ProcessBarbershopScope` (puerto `BarbershopScope` del módulo) usa `BarbershopProcessScope`, el mismo de las tareas en cola: fija la barbería en `app.barbershop_id` y abre su transacción. `rent_installments` conserva su política forzada y la tarea solo alcanza las filas de la barbería que está procesando; la barbería sale de la lista, nunca de una petición.
 3. **Una transacción por barbería.** Si una falla, las demás se procesan igual; el comando lo informa y termina con código de error.
 
-Lo que sigue pendiente es lo de abajo: leer **tablas con política de fila** a través de todas las barberías (por ejemplo, contar las cuotas vencidas de todas para el listado del operador, RF-56) no se resuelve con esto, y ese issue debe decidir entre recorrer las barberías con el mismo alcance, una función `SECURITY DEFINER` de solo lectura o el rol de mantenimiento.
+Leer **tablas con política de fila** a través de todas las barberías (contar las cuotas vencidas de todas para el listado del operador, RF-56) no se resuelve con esto: se resolvió en el #302 con funciones `SECURITY DEFINER` de solo lectura (ver «Lecturas del operador de plataforma: las barberías y su alquiler (#302)»).
 
 La programación diaria (00:05, hora de Costa Rica) está declarada en `RentInstallmentsServiceProvider`. En producción solo corre cuando exista el planificador (#117); mientras tanto se ejecuta a mano y es idempotente.
 
@@ -276,6 +276,17 @@ La programación diaria (00:05, hora de Costa Rica) está declarada en `RentInst
 - **Bloqueo contra pago.** El bloqueo y el desbloqueo toman el mismo candado de la fila de la barbería **antes** de contar los meses pendientes, y el desbloqueo vuelve a contarlos con el candado tomado. Así, si el pago del alquiler (RF-59) y la tarea diaria coinciden, se turnan y cada uno cuenta después de que el otro terminó: nunca queda bloqueada una barbería sin deuda.
 - **Programación.** 00:10 de Costa Rica, cinco minutos después de la generación de cuotas (00:05), en `RentInstallmentsServiceProvider`. En producción solo corre cuando exista el planificador (#117).
 - **Registro técnico sin sesión.** `audit_log.actor_user_id` admite nulos desde este issue: la entrada del bloqueo y la del desbloqueo llevan al sistema como autor (ver `audit_log` en [data-model.md](data-model.md)).
+
+### Lecturas del operador de plataforma: las barberías y su alquiler (#302)
+
+El operador no tiene barbería en contexto, pero RF-56 le pide ver todas las barberías, su dueño y sus meses pendientes. `barbershops`, `users` y `memberships` no tienen política de fila; `rent_installments` sí, forzada incluso para su dueño, y el rol de la aplicación no tiene `BYPASSRLS`. **No se cambió ninguna política ni se creó un rol**: se agregaron dos funciones de solo lectura (decisión en [ADR 0018](adr/0018-operator-reads-barbershops-through-read-only-functions.md)), con la migración `create_platform_read_functions`:
+
+| Función | Devuelve | Cómo lee |
+| --- | --- | --- |
+| `list_barbershops_for_platform(barbershop uuid, status varchar, search varchar)` | `id`, `name`, `city`, `public_link`, `blocked`, `owner_name`, `owner_email`, `owner_phone`, por nombre | Una sentencia `sql` estable sobre `barbershops`, `memberships` y `users` (sin política de fila). Con `barbershop` nulo, todas. `status` es `active`, `blocked` o nulo; `search` busca en el nombre sin tildes ni mayúsculas. Del dueño elige el activo más antiguo (UP-05). **No lee el teléfono de la barbería** |
+| `list_rent_installments_for_platform(barbershop uuid, unpaid_only boolean)` | `id`, `barbershop_id`, `amount`, `due_on`, `status` | `plpgsql`: recorre las barberías (todas o una), fija cada una con `set_config(..., true)` y lee sus cuotas, como `locate_invitation_of_link`; al terminar restaura el valor que tenía la conexión |
+
+Las dos son `SECURITY DEFINER`, con `SET search_path = pg_catalog, pg_temp` y las tablas con `public.` explícito; `REVOKE ALL ... FROM PUBLIC` y `GRANT EXECUTE` solo al rol de la aplicación. La aplicación las llama una vez por lectura (`DatabasePlatformBarbershopReader` y, en `RentInstallments`, `DatabasePlatformRentReader`): el listado cuesta dos llamadas y el detalle dos, sin importar cuántas barberías haya. El contexto no se filtra: solo la de cuotas toca `app.barbershop_id`, con `set_config(..., true)` (local a la transacción), y restaura el valor previo al terminar; si falla, el cambio local se deshace con la transacción (probado con y sin contexto previo y con un fallo a medias; ver el ADR 0018). Advertencia: son lecturas entre barberías; cualquier cambio que devuelva más columnas, acepte otros filtros o amplíe quién las ejecuta abre datos de otras barberías y exige revisión. `PlatformBarbershopsTest` fija las columnas exactas, el `search_path`, la volatilidad y los permisos, y prueba que la política de `rent_installments` sigue igual para el dueño de una barbería y que la conexión conserva su barbería.
 
 ## Pendientes
 

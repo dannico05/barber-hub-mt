@@ -35,6 +35,10 @@
             "description": "Alta de barber\u00edas y de su due\u00f1o."
         },
         {
+            "name": "Barber\u00edas de la plataforma",
+            "description": "Las barber\u00edas, su due\u00f1o y su alquiler, solo para el operador de plataforma."
+        },
+        {
             "name": "Mis barber\u00edas",
             "description": "Barber\u00edas donde la persona autenticada tiene un rol."
         },
@@ -315,6 +319,117 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "catalog.barbershops.platform.index",
+                "description": "Solo el operador de plataforma (RF-56, PL-03). Lista todas las barber\u00edas por nombre, sin paginar. Cada una trae `id`, `nombre`, `ciudad`, `enlace`, `estado` (`activa` o `bloqueada`), `dueno` (`nombre`, `correo` y `telefono`) y `meses_pendientes` (cuotas vencidas sin pagar; una que vence hoy, en hora de Costa Rica, todav\u00eda no cuenta). Nunca trae el tel\u00e9fono de la barber\u00eda, servicios, reservas, pagos de clientes, bonos, clientes ni colaboradores. `estado` filtra por estado y `buscar` por nombre, sin distinguir may\u00fasculas ni tildes; un filtro sin resultados responde una lista vac\u00eda. Si una barber\u00eda tuviera m\u00e1s de un due\u00f1o se muestra el activo m\u00e1s antiguo. Responde 401 `no-autenticado` sin token y 403 `prohibido` a toda cuenta que no sea operador.",
+                "summary": "Listar las barber\u00edas como operador",
+                "tags": [
+                    "Barber\u00edas de la plataforma"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "Solo las barber\u00edas en este estado: `activa` o `bloqueada`. Sin \u00e9l, todas.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "activa",
+                                "bloqueada",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "buscar",
+                        "in": "query",
+                        "description": "Texto que debe contener el nombre de la barber\u00eda. No distingue may\u00fasculas ni tildes.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 80
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `BarberiaDePlataforma`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BarberiaDePlataforma"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                }
+            }
+        },
+        "/plataforma/barberias/{inquilino}": {
+            "get": {
+                "operationId": "catalog.barbershops.platform.show",
+                "description": "Solo el operador de plataforma (RF-56, PL-03). Trae los mismos datos del listado y `cuotas`, las cuotas del alquiler de la barber\u00eda con `vence`, `monto` (colones) y `estado` (`pendiente` o `pagada`), la de vencimiento m\u00e1s reciente primero. No trae el tel\u00e9fono de la barber\u00eda ni nada de su operaci\u00f3n. `{inquilino}` es el identificador de la barber\u00eda (no `{barberia}`: el operador no act\u00faa dentro de una barber\u00eda); una barber\u00eda que no existe responde 404 `no-encontrado`. Responde 401 `no-autenticado` sin token y 403 `prohibido` a toda cuenta que no sea operador.",
+                "summary": "Ver una barber\u00eda como operador",
+                "tags": [
+                    "Barber\u00edas de la plataforma"
+                ],
+                "parameters": [
+                    {
+                        "name": "inquilino",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`BarberiaDePlataformaConCuotas`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/BarberiaDePlataformaConCuotas"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
@@ -5217,6 +5332,136 @@
                     "dueno"
                 ],
                 "title": "Barberia"
+            },
+            "BarberiaDePlataforma": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Identificador de la barber\u00eda; sirve en `GET /plataforma/barberias/{inquilino}`."
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "ciudad": {
+                        "type": "string"
+                    },
+                    "enlace": {
+                        "type": "string",
+                        "description": "Enlace p\u00fablico de la barber\u00eda."
+                    },
+                    "estado": {
+                        "type": "string",
+                        "description": "`activa` o `bloqueada`."
+                    },
+                    "dueno": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Due\u00f1o de la barber\u00eda: si hubiera m\u00e1s de uno, el activo m\u00e1s antiguo. `null` solo si no tuviera ninguno.",
+                        "properties": {
+                            "nombre": {
+                                "type": "string"
+                            },
+                            "correo": {
+                                "type": "string"
+                            },
+                            "telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "nombre",
+                            "correo",
+                            "telefono"
+                        ]
+                    },
+                    "meses_pendientes": {
+                        "type": "integer",
+                        "description": "Cuotas vencidas sin pagar; una que vence hoy todav\u00eda no cuenta."
+                    }
+                },
+                "required": [
+                    "id",
+                    "nombre",
+                    "ciudad",
+                    "enlace",
+                    "estado",
+                    "dueno",
+                    "meses_pendientes"
+                ],
+                "title": "BarberiaDePlataforma"
+            },
+            "BarberiaDePlataformaConCuotas": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "ciudad": {
+                        "type": "string"
+                    },
+                    "enlace": {
+                        "type": "string"
+                    },
+                    "estado": {
+                        "type": "string",
+                        "description": "`activa` o `bloqueada`."
+                    },
+                    "dueno": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Due\u00f1o de la barber\u00eda: si hubiera m\u00e1s de uno, el activo m\u00e1s antiguo. `null` solo si no tuviera ninguno.",
+                        "properties": {
+                            "nombre": {
+                                "type": "string"
+                            },
+                            "correo": {
+                                "type": "string"
+                            },
+                            "telefono": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "nombre",
+                            "correo",
+                            "telefono"
+                        ]
+                    },
+                    "meses_pendientes": {
+                        "type": "integer",
+                        "description": "Cuotas vencidas sin pagar; una que vence hoy todav\u00eda no cuenta."
+                    },
+                    "cuotas": {
+                        "type": "array",
+                        "description": "Cuotas del alquiler, la de vencimiento m\u00e1s reciente primero.",
+                        "items": {}
+                    }
+                },
+                "required": [
+                    "id",
+                    "nombre",
+                    "ciudad",
+                    "enlace",
+                    "estado",
+                    "dueno",
+                    "meses_pendientes",
+                    "cuotas"
+                ],
+                "title": "BarberiaDePlataformaConCuotas"
             },
             "BarberiaDelDirectorio": {
                 "type": "object",

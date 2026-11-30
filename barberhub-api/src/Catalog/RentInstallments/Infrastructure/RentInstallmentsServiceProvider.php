@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Src\Catalog\RentInstallments\Application\Contracts\BarbershopBlockState;
 use Src\Catalog\RentInstallments\Application\Contracts\BarbershopScope;
+use Src\Catalog\RentInstallments\Application\Contracts\PlatformRentReader;
 use Src\Catalog\RentInstallments\Application\Contracts\RegisteredBarbershops;
 use Src\Catalog\RentInstallments\Domain\Contracts\RentAmount;
 use Src\Catalog\RentInstallments\Domain\Contracts\RentInstallmentRepository;
@@ -15,6 +16,7 @@ use Src\Catalog\RentInstallments\Domain\Services\RentCalendar;
 use Src\Catalog\RentInstallments\Infrastructure\Console\BlockOverdueBarbershopsCommand;
 use Src\Catalog\RentInstallments\Infrastructure\Console\GenerateRentInstallmentsCommand;
 use Src\Catalog\RentInstallments\Infrastructure\Persistence\Queries\DatabaseBarbershopBlockState;
+use Src\Catalog\RentInstallments\Infrastructure\Persistence\Queries\DatabasePlatformRentReader;
 use Src\Catalog\RentInstallments\Infrastructure\Persistence\Queries\DatabaseRegisteredBarbershops;
 use Src\Catalog\RentInstallments\Infrastructure\Persistence\Repositories\EloquentRentInstallmentRepository;
 use Src\Catalog\RentInstallments\Infrastructure\Rent\ConfiguredRentAmount;
@@ -32,6 +34,7 @@ final class RentInstallmentsServiceProvider extends ServiceProvider
         RegisteredBarbershops::class => DatabaseRegisteredBarbershops::class,
         BarbershopScope::class => ProcessBarbershopScope::class,
         BarbershopBlockState::class => DatabaseBarbershopBlockState::class,
+        PlatformRentReader::class => DatabasePlatformRentReader::class,
     ];
 
     /** Bind the rent in force to the configured amount. */

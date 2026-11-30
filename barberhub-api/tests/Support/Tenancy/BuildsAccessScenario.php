@@ -72,6 +72,8 @@ trait BuildsAccessScenario
             'bono' => $this->insertVoucherDefinition($this->puraNavaja, [$this->degradado]),
             'fila' => $this->insertWaitlistEntry($this->puraNavaja, $this->anaMembership, $this->degradado),
             'oferta' => $this->insertLostOffer($this->puraNavaja, $this->anaMembership, $this->degradado, $this->daniela),
+            // The barbershop that the operator reads in the detail of the platform: it is not the one of the URL, it is the resource.
+            'inquilino' => $this->puraNavaja,
         ];
         $danielaAccount = (string) DB::table('collaborators')->where('id', $this->daniela)->value('user_id');
         $kevinAccount = (string) DB::table('collaborators')->where('id', $this->kevin)->value('user_id');
@@ -93,6 +95,7 @@ trait BuildsAccessScenario
             'bono' => $this->insertVoucherDefinition($this->fadeLab, [$this->corte]),
             'fila' => $this->insertWaitlistEntry($this->fadeLab, $beaMembership, $this->corte),
             'oferta' => $this->insertLostOffer($this->fadeLab, $beaMembership, $this->corte, $this->mauricio),
+            'inquilino' => $this->fadeLab,
         ];
         $mauricioAccount = (string) DB::table('collaborators')->where('id', $this->mauricio)->value('user_id');
         $this->scopeQueriesTo(null);

@@ -72,13 +72,37 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Listar las barberías como operador
+         * @description Solo el operador de plataforma (RF-56, PL-03). Lista todas las barberías por nombre, sin paginar. Cada una trae `id`, `nombre`, `ciudad`, `enlace`, `estado` (`activa` o `bloqueada`), `dueno` (`nombre`, `correo` y `telefono`) y `meses_pendientes` (cuotas vencidas sin pagar; una que vence hoy, en hora de Costa Rica, todavía no cuenta). Nunca trae el teléfono de la barbería, servicios, reservas, pagos de clientes, bonos, clientes ni colaboradores. `estado` filtra por estado y `buscar` por nombre, sin distinguir mayúsculas ni tildes; un filtro sin resultados responde una lista vacía. Si una barbería tuviera más de un dueño se muestra el activo más antiguo. Responde 401 `no-autenticado` sin token y 403 `prohibido` a toda cuenta que no sea operador.
+         */
+        get: operations["catalog.barbershops.platform.index"];
         put?: never;
         /**
          * Registrar una barbería y su dueño
          * @description Solo el operador de plataforma (RF-01, PL-02). Crea la barbería con nombre, ciudad y teléfono de contacto, sin servicios ni horario y con la modalidad de cobro «sin pago», su `enlace` público (derivado del nombre, por ejemplo `pura-navaja`, o `pura-navaja-2` si ya existe; se genera una sola vez y no cambia), su primera cuota de alquiler y el rol de dueño de la persona de `dueno` (nombre, correo y teléfono). Si el correo del dueño no tiene cuenta, la crea con una contraseña temporal que cumple la política, obliga a cambiarla en el primer ingreso y la devuelve **una sola vez** en `dueno.contrasena_temporal`, con `dueno.cuenta_creada: true`; la respuesta no se guarda en caché y la contraseña no queda en ningún registro. Si el correo ya tiene cuenta, esa persona recibe el rol sin cambiar nada de su cuenta: `dueno.cuenta_creada: false` y `dueno.contrasena_temporal: null`. Todo se hace en una sola transacción y queda en el registro técnico con el operador como autor. Responde 401 `no-autenticado` sin token, 403 `prohibido` a toda cuenta que no sea operador, 409 `conflicto` si el correo del dueño es de un operador (un operador no tiene rol en ninguna barbería, PL-01) y 422 `datos-invalidos` si falta un dato o supera su largo máximo (`errores` lista cada campo).
          */
         post: operations["catalog.barbershops.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plataforma/barberias/{inquilino}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver una barbería como operador
+         * @description Solo el operador de plataforma (RF-56, PL-03). Trae los mismos datos del listado y `cuotas`, las cuotas del alquiler de la barbería con `vence`, `monto` (colones) y `estado` (`pendiente` o `pagada`), la de vencimiento más reciente primero. No trae el teléfono de la barbería ni nada de su operación. `{inquilino}` es el identificador de la barbería (no `{barberia}`: el operador no actúa dentro de una barbería); una barbería que no existe responde 404 `no-encontrado`. Responde 401 `no-autenticado` sin token y 403 `prohibido` a toda cuenta que no sea operador.
+         */
+        get: operations["catalog.barbershops.platform.show"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1593,6 +1617,44 @@ export interface components {
                 contrasena_temporal: string | null;
             };
         };
+        /** BarberiaDePlataforma */
+        BarberiaDePlataforma: {
+            /** @description Identificador de la barbería; sirve en `GET /plataforma/barberias/{inquilino}`. */
+            id: string;
+            nombre: string;
+            ciudad: string;
+            /** @description Enlace público de la barbería. */
+            enlace: string;
+            /** @description `activa` o `bloqueada`. */
+            estado: string;
+            /** @description Dueño de la barbería: si hubiera más de uno, el activo más antiguo. `null` solo si no tuviera ninguno. */
+            dueno: {
+                nombre: string;
+                correo: string;
+                telefono: string | null;
+            } | null;
+            /** @description Cuotas vencidas sin pagar; una que vence hoy todavía no cuenta. */
+            meses_pendientes: number;
+        };
+        /** BarberiaDePlataformaConCuotas */
+        BarberiaDePlataformaConCuotas: {
+            id: string;
+            nombre: string;
+            ciudad: string;
+            enlace: string;
+            /** @description `activa` o `bloqueada`. */
+            estado: string;
+            /** @description Dueño de la barbería: si hubiera más de uno, el activo más antiguo. `null` solo si no tuviera ninguno. */
+            dueno: {
+                nombre: string;
+                correo: string;
+                telefono: string | null;
+            } | null;
+            /** @description Cuotas vencidas sin pagar; una que vence hoy todavía no cuenta. */
+            meses_pendientes: number;
+            /** @description Cuotas del alquiler, la de vencimiento más reciente primero. */
+            cuotas: unknown[];
+        };
         /** BarberiaDelDirectorio */
         BarberiaDelDirectorio: {
             nombre: string;
@@ -2752,6 +2814,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    "catalog.barbershops.platform.index": {
+        parameters: {
+            query?: {
+                /** @description Solo las barberías en este estado: `activa` o `bloqueada`. Sin él, todas. */
+                estado?: "activa" | "bloqueada" | null;
+                /** @description Texto que debe contener el nombre de la barbería. No distingue mayúsculas ni tildes. */
+                buscar?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `BarberiaDePlataforma` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BarberiaDePlataforma"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     "catalog.barbershops.store": {
         parameters: {
             query?: never;
@@ -2778,6 +2868,32 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             422: components["responses"]["InvalidData"];
+        };
+    };
+    "catalog.barbershops.platform.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquilino: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BarberiaDePlataformaConCuotas` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BarberiaDePlataformaConCuotas"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     "catalog.absences.index": {
