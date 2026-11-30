@@ -271,7 +271,7 @@ La cuota mensual de alquiler que una barbería paga a la plataforma (RF-57, PL-0
 
 El bloqueo de la barbería por cuotas vencidas (RF-58) vive en `barbershops.blocked_at`, no aquí: esta tabla solo dice qué se debe. Ver «barbershops».
 
-La llave única `rent_installments_due_unique` `(barbershop_id, due_on)` es la idempotencia: una barbería tiene una cuota por vencimiento, y la generación inserta con `ON CONFLICT DO NOTHING`, así que dos ejecuciones el mismo día (o dos procesos a la vez) no duplican nada. **No hay contador de meses pendientes**: son las cuotas con `status = 'pending'` y `due_on` anterior al día de hoy en Costa Rica, contadas (consulta `CountPendingRentMonths`). Una cuota que vence hoy todavía no está vencida: lo está desde la medianoche de Costa Rica.
+El operador de plataforma lee las cuotas de todas las barberías (RF-56) por la función `list_rent_installments_for_platform`, sin cambiar la política de la tabla y sin agregar tablas ni columnas (ver «Lecturas del operador de plataforma: las barberías y su alquiler (#302)» en [database.md](database.md)). La llave única `rent_installments_due_unique` `(barbershop_id, due_on)` es la idempotencia: una barbería tiene una cuota por vencimiento, y la generación inserta con `ON CONFLICT DO NOTHING`, así que dos ejecuciones el mismo día (o dos procesos a la vez) no duplican nada. **No hay contador de meses pendientes**: son las cuotas con `status = 'pending'` y `due_on` anterior al día de hoy en Costa Rica, contadas (consulta `CountPendingRentMonths`). Una cuota que vence hoy todavía no está vencida: lo está desde la medianoche de Costa Rica.
 
 ## Reservas
 

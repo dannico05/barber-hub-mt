@@ -165,7 +165,8 @@ final class PlatformOperatorTest extends TestCase
         foreach ($platformRoutes as $route) {
             $writes = $route->methods() !== ['GET', 'HEAD'];
 
-            $this->assertSame($route->uri() === 'api/v1/plataforma/barberias', $writes, "{$route->uri()} has the wrong methods.");
+            // The registration is a POST on the collection; its readings (list and detail, RF-56) are GET.
+            $this->assertSame($route->uri() === 'api/v1/plataforma/barberias' && $route->methods() === ['POST'], $writes, "{$route->uri()} has the wrong methods.");
         }
 
         $operator = UserModel::query()->create(['name' => 'Operadora', 'email' => 'operadora@barberhub.test', 'password' => Hash::make('Clave#Previa1'), 'is_platform_operator' => true]);

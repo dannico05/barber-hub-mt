@@ -184,8 +184,11 @@ La cuota (`RentInstallment`, tabla `rent_installments`, módulo `Catalog/RentIns
 | Vencimiento de la cuota | `dueOn` | `due_on` | `vence` |
 | Estado de la cuota (pendiente, pagada) | `InstallmentStatus` | `status` | `pendiente`, `pagada` |
 | Meses pendientes (se cuentan, no se guardan) | `pendingMonths()` | — (se calcula) | `meses_pendientes` |
-| Barbería bloqueada (la plataforma le retiró el acceso por falta de pago, PL-07) | `blocked` (`BarbershopBlockState`) | `barbershops.blocked_at` (nula = no bloqueada) | — (lo expone RF-59) |
+| Barbería bloqueada (la plataforma le retiró el acceso por falta de pago, PL-07) | `blocked` (`BarbershopBlockState`), `BarbershopStatus::Blocked` | `barbershops.blocked_at` (nula = no bloqueada) | `estado: bloqueada` en el listado del operador (RF-56); lo demás lo expone RF-59 |
 | Bloquear, desbloquear la barbería | `BlockBarbershopForOverdueRent`, `UnblockBarbershopWithoutPendingRent` | — | — |
+| Barberías de la plataforma (el listado y el detalle del operador, RF-56) | `ListPlatformBarbershops`, `GetPlatformBarbershop`, `PlatformBarbershopReader`, `PlatformRentReader` | funciones `list_barbershops_for_platform`, `list_rent_installments_for_platform` | `/plataforma/barberias`, `/plataforma/barberias/{inquilino}` |
+| Inquilino (la barbería vista desde la plataforma: el parámetro del detalle del operador; no es `{barberia}`, que es la barbería en la que actúa la sesión) | `Barbershop` | `barbershops` | `{inquilino}` |
+| Estado de la barbería (activa o bloqueada) | `BarbershopStatus::Active`, `BarbershopStatus::Blocked` | derivado de `barbershops.blocked_at` | `estado`: `activa`, `bloqueada` |
 | Autor «sistema» del registro técnico | `AuditEntry::bySystem()` | `audit_log.actor_user_id` nulo | — |
 
 ### Mi cuenta y sus atajos (cliente web)
