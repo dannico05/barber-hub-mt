@@ -50,6 +50,19 @@ final class GetBarbershopByLinkTest extends TestCase
         }
     }
 
+    /** The block of the link names the barbershop by its name and city, the public data the link always showed, and by nothing else (RF-59, PL-08). */
+    public function test_the_block_of_a_link_carries_only_the_name_and_the_city(): void
+    {
+        $this->reader->add('bloqueada', new PublicBarbershop('0192f0c4-0000-7000-8000-000000000002', 'Barbería Bloqueada', 'Ciudad Quesada', '2460-0001', 'Avenida 1', 'hola@bloqueada.test', ['instagram' => 'https://instagram.com/bloqueada'], true, '/logo.png', '/banner.png', true));
+
+        try {
+            $this->getBarbershopByLink->execute('bloqueada');
+            $this->fail('A blocked barbershop opened through its link.');
+        } catch (BarbershopBlockedException $exception) {
+            $this->assertSame(['nombre' => 'Barbería Bloqueada', 'ciudad' => 'Ciudad Quesada'], $exception->problemMembers());
+        }
+    }
+
     /** A well-formed link that opens nothing is a missing barbershop. */
     public function test_unknown_link_is_not_found(): void
     {
