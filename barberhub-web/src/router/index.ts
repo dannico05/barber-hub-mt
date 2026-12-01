@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
+import { useAccountStore } from '@/stores/account'
 import { useActiveShopStore } from '@/stores/activeShop'
 import { useSessionStore } from '@/stores/session'
 import HomeView from '@/views/HomeView.vue'
@@ -136,6 +137,8 @@ export const routes: RouteRecordRaw[] = [
         name: 'account-notices',
         component: () => import('@/views/account/AccountNoticesView.vue'),
         beforeEnter: async () => {
+          // The operator has no reservations either: no reminders to choose.
+          if (useAccountStore().platformOperator === true) return { name: 'account-data' }
           const shops = useActiveShopStore()
           if (shops.status === 'idle' && shops.activeId !== null) await shops.loadStaffShops()
           return shops.active === null ? true : { name: 'account-data' }
@@ -145,6 +148,32 @@ export const routes: RouteRecordRaw[] = [
         path: 'apariencia',
         name: 'account-appearance',
         component: () => import('@/views/account/AccountAppearanceView.vue'),
+      },
+    ],
+  },
+  {
+    // The frame of the platform operator (#303, RF-55): its own navigation, no shop selector. The address is open to any
+    // session; whoever is not an operator reads «acceso denegado» (the API answers 403) and sees none of its links.
+    path: '/plataforma',
+    component: () => import('@/views/PlatformView.vue'),
+    meta: { requiresAuth: true, platform: true },
+    redirect: { name: 'platform-shops' },
+    children: [
+      {
+        path: 'barberias',
+        name: 'platform-shops',
+        component: () => import('@/views/PlatformShopsView.vue'),
+      },
+      // «nueva» before `:inquilino`, so it is never read as the id of a shop.
+      {
+        path: 'barberias/nueva',
+        name: 'platform-shop-new',
+        component: () => import('@/views/PlatformShopFormView.vue'),
+      },
+      {
+        path: 'barberias/:inquilino',
+        name: 'platform-shop',
+        component: () => import('@/views/PlatformShopDetailView.vue'),
       },
     ],
   },
