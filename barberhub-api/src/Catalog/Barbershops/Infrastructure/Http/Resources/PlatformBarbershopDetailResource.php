@@ -6,9 +6,9 @@ namespace Src\Catalog\Barbershops\Infrastructure\Http\Resources;
 
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Src\Catalog\Barbershops\Application\DTOs\PlatformBarbershopDetail;
-use Src\Catalog\Barbershops\Application\DTOs\PlatformInstallment;
 use Src\Catalog\Barbershops\Infrastructure\Http\BarbershopStatusNames;
 
 /**
@@ -26,7 +26,7 @@ final class PlatformBarbershopDetailResource extends JsonResource
     /**
      * Expose the same fields as the list plus the installments of rent. The phone of the barbershop is not among them (PL-03).
      *
-     * @return array{id: string, nombre: string, ciudad: string, enlace: string, estado: string, dueno: array{nombre: string, correo: string, telefono: string|null}|null, meses_pendientes: int, cuotas: list<array{vence: string, monto: int, estado: string}>}
+     * @return array{id: string, nombre: string, ciudad: string, enlace: string, estado: string, dueno: array{nombre: string, correo: string, telefono: string|null}|null, meses_pendientes: int, cuotas: AnonymousResourceCollection}
      */
     public function toArray(Request $request): array
     {
@@ -49,14 +49,7 @@ final class PlatformBarbershopDetailResource extends JsonResource
             /** Cuotas vencidas sin pagar; una que vence hoy todavía no cuenta. */
             'meses_pendientes' => $this->detail->rent->pendingMonths,
             /** Cuotas del alquiler, la de vencimiento más reciente primero. */
-            'cuotas' => array_map(static fn (PlatformInstallment $installment): array => [
-                /** Día de vencimiento, `AAAA-MM-DD`. */
-                'vence' => $installment->dueOn,
-                /** Monto de la cuota en colones. */
-                'monto' => $installment->amount,
-                /** `pendiente` o `pagada`. */
-                'estado' => $installment->status === 'paid' ? 'pagada' : 'pendiente',
-            ], $this->detail->rent->installments),
+            'cuotas' => PlatformInstallmentResource::collection($this->detail->rent->installments),
         ];
     }
 }
