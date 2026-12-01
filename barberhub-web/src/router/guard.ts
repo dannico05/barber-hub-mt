@@ -22,7 +22,39 @@ declare module 'vue-router' {
      * that shop. The API still answers 403 to anything the owner alone may do: this only spares the trip.
      */
     requiresOwner?: boolean
+    /**
+     * A screen of the platform operator (RF-55). Anyone with a session may open the address: a person who is not an
+     * operator finds the frame answering «acceso denegado» (the API answers 403 `prohibido`), never the operator's links.
+     */
+    platform?: boolean
   }
+}
+
+/**
+ * What a platform operator may open besides their own screens (`meta.platform`): «Mi cuenta», the mandatory change
+ * of a temporary password and the pages that need no session. Any other route is a screen of a barbershop (the API
+ * answers 404 to the operator there), so the router takes them to their frame.
+ */
+const OPERATOR_OPEN = new Set([
+  'password-change',
+  'terms',
+  'privacy',
+  'preferences',
+  'login',
+  'register',
+  'forgot-password',
+  'reset-password',
+  'accept-invitation',
+])
+
+/** The first screen of the operator: the list of barbershops. */
+export const OPERATOR_HOME = { name: 'platform-shops' } as const
+export const OPERATOR_HOME_PATH = '/plataforma/barberias'
+
+function operatorMayOpen(to: RouteLocationNormalized): boolean {
+  if (to.meta.platform === true) return true
+  const name = typeof to.name === 'string' ? to.name : ''
+  return OPERATOR_OPEN.has(name) || name.startsWith('account-')
 }
 
 /**
@@ -76,6 +108,8 @@ async function check(to: RouteLocationNormalized): Promise<RouteLocationRaw | tr
       }
     }
     if (account.temporaryPassword === false && to.name === 'password-change') return { path: '/' }
+    // The operator has no shop and no role in any: whatever is not theirs leads to their own frame.
+    if (account.platformOperator === true && !operatorMayOpen(to)) return OPERATOR_HOME
   }
   if (to.meta.requiresStaffShop || to.meta.requiresOwner) {
     const shops = useActiveShopStore()
