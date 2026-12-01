@@ -51,6 +51,7 @@ npm run types
 
 - **Origen:** `../barberhub-api/openapi/v1.json`. **Destino:** `src/api/schema.d.ts`, que se versiona, lleva el comentario «Archivo generado, no editar» y está excluido de ESLint y Prettier.
 - **Cuándo regenerarlos:** cada vez que cambia `openapi/v1.json` (la API se regenera con `composer openapi`). Se hace un commit con el contrato nuevo y los tipos nuevos. La CI vuelve a generarlos y falla si `schema.d.ts` difiere de lo versionado.
+- **Barbería bloqueada (RF-59):** el cliente HTTP avisa de todo 409 `barberia-bloqueada` (`setBarbershopBlockedHandler`) y `src/router/blocked.ts` lleva a cada rol a su pantalla: el dueño a «Alquiler» (`/barberias/:barberia/alquiler`), el colaborador al aviso (`/barberias/:barberia/bloqueada`) y el cliente a `/b/:enlace/no-disponible`. Ver «Barbería bloqueada y alquiler» en [DESIGN.md](DESIGN.md).
 - **Cliente:** `src/api/client.ts` usa `openapi-fetch` con la dirección base `/api/v1` (las rutas del contrato son relativas a su `servers.url`). Todo error llega como `ApiError` (`src/api/errors.ts`). La tienda de sesión registrará el token con `setTokenProvider` y el cierre de sesión ante un 401 con `setUnauthorizedHandler`.
 - **Proxy de desarrollo:** el cliente llama a `/api/v1` en su propio origen y el servidor de Vite reenvía `/api` a `VITE_API_URL` (`vite.config.ts`), de modo que en desarrollo el navegador no necesita CORS. La API no cambia: cuando el cliente se sirva desde otro origen, habrá que configurar CORS en la API (pendiente).
 
