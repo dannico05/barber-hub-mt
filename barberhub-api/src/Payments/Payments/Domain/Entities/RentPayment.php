@@ -132,10 +132,16 @@ final class RentPayment
         $this->updatedAt = $at;
     }
 
+    /** The instant from which a payment that is still pending stops being reused and the owner may pay again. */
+    public function expiresAt(): DateTimeImmutable
+    {
+        return $this->createdAt->modify('+'.self::VALIDITY_MINUTES.' minutes');
+    }
+
     /** Whether the payment is still pending after its validity at this instant: the owner left it and may pay again. */
     public function isStaleAt(DateTimeImmutable $now): bool
     {
-        return $this->status === PaymentStatus::Pending && $this->createdAt->modify('+'.self::VALIDITY_MINUTES.' minutes') <= $now;
+        return $this->status === PaymentStatus::Pending && $this->expiresAt() <= $now;
     }
 
     /**

@@ -91,6 +91,31 @@ final class PayRentTest extends TestCase
             ->assertJsonPath('data.cuotas.3', ['vence' => '2029-12-10', 'monto' => 25000, 'estado' => 'pendiente']);
     }
 
+    /** The rent says which gateway the platform charges with and its methods: ONVO Pay admits the card and SINPE Móvil, whatever the barbershop chose for its reservations (PA-02). */
+    public function test_the_rent_tells_the_gateway_of_the_platform_with_its_methods(): void
+    {
+        $this->actAs($this->owner);
+
+        $this->getJson($this->rentUrl())
+            ->assertOk()
+            ->assertJsonPath('data.pasarela', 'onvo')
+            ->assertJsonPath('data.metodos_de_pago', ['tarjeta', 'sinpe_movil']);
+    }
+
+    /** With PayPal as the gateway of the platform the rent admits the card only, and it says so while the barbershop is blocked (RF-59, PL-08). */
+    public function test_the_rent_of_a_blocked_barbershop_tells_paypal_with_the_card_only(): void
+    {
+        config(['payments.rent_gateway' => 'paypal']);
+        $this->blockPuraNavaja();
+        $this->actAs($this->owner);
+
+        $this->getJson($this->rentUrl())
+            ->assertOk()
+            ->assertJsonPath('data.pasarela', 'paypal')
+            ->assertJsonPath('data.metodos_de_pago', ['tarjeta'])
+            ->assertJsonPath('data.cuotas.0', ['vence' => '2030-03-10', 'monto' => 25000, 'estado' => 'pendiente']);
+    }
+
     /** With nothing pending the owner still sees the window («sin pendientes») but there is nothing to pay (RF-59). */
     public function test_a_barbershop_without_pending_months_shows_the_window_and_refuses_to_pay(): void
     {
@@ -536,6 +561,38 @@ final class PayRentTest extends TestCase
         $this->assertSame($first, $second);
         $this->assertCount(1, $this->platformGateway->charges);
         $this->assertSame(['pending'], $this->statuses());
+    }
+
+    /**
+     * A pending payment says until when it is reused: 30 minutes after it was created, in the offset of Costa Rica. The same payment that is returned
+     * says the same, so the owner is told when they can try again; once it is not pending it says nothing (RF-59).
+     */
+    public function test_a_pending_payment_says_until_when_it_is_reused(): void
+    {
+        $this->platformGateway->leavesPending();
+        $first = $this->pay()->assertCreated()->assertJsonPath('data.vence_el', '2030-03-01T08:30:00-06:00')->json('data.id');
+
+        $this->clock->moveTo($this->clock->now()->modify('+29 minutes'));
+        $this->pay()->assertOk()->assertJsonPath('data.id', $first)->assertJsonPath('data.vence_el', '2030-03-01T08:30:00-06:00');
+        $this->getJson($this->rentUrl("/pagos/{$first}"))->assertOk()->assertJsonPath('data.estado', 'pendiente')->assertJsonPath('data.vence_el', '2030-03-01T08:30:00-06:00');
+    }
+
+    /** A payment that is approved, rejected or expired is no longer waiting, so it has no moment to be reused until. */
+    public function test_a_payment_that_is_not_pending_has_no_validity(): void
+    {
+        $this->platformGateway->rejects('Card declined');
+        $this->pay()->assertCreated()->assertJsonPath('data.estado', 'rechazado')->assertJsonPath('data.vence_el', null);
+
+        $this->platformGateway->leavesPending();
+        $stale = $this->pay()->assertCreated()->assertJsonPath('data.vence_el', '2030-03-01T08:30:00-06:00')->json('data.id');
+        $this->clock->moveTo($this->clock->now()->modify('+30 minutes'));
+        $fresh = $this->pay()->assertCreated()->assertJsonPath('data.vence_el', '2030-03-01T09:00:00-06:00')->json('data.id');
+
+        $this->getJson($this->rentUrl("/pagos/{$stale}"))->assertOk()->assertJsonPath('data.estado', 'vencido')->assertJsonPath('data.vence_el', null);
+        $this->platformGateway->approves();
+        $this->notice('evt_rent_validity', $this->referenceOf($fresh))->assertOk();
+        $this->actAs($this->owner);
+        $this->getJson($this->rentUrl("/pagos/{$fresh}"))->assertOk()->assertJsonPath('data.estado', 'aprobado')->assertJsonPath('data.vence_el', null);
     }
 
     /** One that stayed pending past its validity expires and a new one is created, so the owner of a blocked barbershop is never trapped; only one stays pending. */

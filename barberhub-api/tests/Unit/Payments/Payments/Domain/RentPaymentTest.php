@@ -124,6 +124,16 @@ final class RentPaymentTest extends TestCase
         $payment->fail('x', new DateTimeImmutable);
     }
 
+    /** It stops being reused 30 minutes after it was created, and it is stale exactly from then. */
+    public function test_it_expires_when_its_validity_ends(): void
+    {
+        $payment = $this->pending();
+
+        $this->assertEquals(new DateTimeImmutable('2030-03-01 08:30:00'), $payment->expiresAt());
+        $this->assertFalse($payment->isStaleAt($payment->expiresAt()->modify('-1 second')));
+        $this->assertTrue($payment->isStaleAt($payment->expiresAt()));
+    }
+
     /** It is stale from the minute of its validity and not before; only a pending payment can be. */
     public function test_it_is_stale_after_its_validity(): void
     {
