@@ -275,6 +275,16 @@ Solo el texto, sin punto ni relleno, en 14 px y peso 500 (`fg-muted` en «Expira
 | Activo | Activo | `fg` |
 | Inactivo | Inactivo | `fg-muted` |
 
+| Estado de la barbería (operador) | Texto | Texto en |
+|---|---|---|
+| Activa | Activa | `fg` |
+| Bloqueada | Bloqueada | `fg` |
+
+| Estado de la cuota de alquiler (operador) | Texto | Texto en |
+|---|---|---|
+| Pendiente | Pendiente | `fg` |
+| Pagada | Pagada | `fg` |
+
 La interfaz usa estos textos y no «Pagado», que no es un estado del sistema. El diseño de los bonos dibuja un punto (relleno hueso o hueco) junto a «Activo» y «Vencido»: se omite, porque esta etiqueta es una sola y no lleva punto; la palabra ya dice el estado.
 
 **Dónde no se muestra:** en la pantalla de pago no se muestra «Pago aprobado», porque el aviso «Su pago de ₡X fue aprobado.» ya lo dice. Tampoco «Pendiente de pago» en el resumen de una reserva temporal: lo dice la cuenta regresiva. «Pago pendiente», «Pago rechazado» y «Pago fallido» sí se muestran.
@@ -955,8 +965,39 @@ El tema claro redefine las mismas variables `--color-*` bajo `:root[data-theme='
 
 Ejemplos de uso: `bg-canvas text-fg`, `border border-line-strong rounded-pill bg-elevated hover:bg-btn-hover active:bg-btn-active`, `tabular-nums`.
 
+## Operador de plataforma (#303, láminas 46 a 49)
+
+Rutas `/plataforma/barberias` (`platform-shops`), `/plataforma/barberias/nueva` (`platform-shop-new`) y `/plataforma/barberias/:inquilino` (`platform-shop`, con el UUID de la barbería); `/plataforma` lleva a la lista. Requisitos RF-01, RF-55 y RF-56. Diseño de origen: láminas 46 a 49 de la v7. Son pantallas del cliente web solamente: la API decide los permisos.
+
+### Marco del operador (lámina 46, `PlatformNavbar` y `PlatformView`)
+- **Barra:** la misma de 64 px de la barra del personal, con la marca (enlace a «Barberías»), la etiqueta «Operador» (píldora con borde `line-strong`, 12 px, peso 500) junto al logo y dos enlaces, «Barberías» y «Mi cuenta». **No lleva selector de barbería ni nombre de barbería**: el operador no tiene ninguna. A la derecha, el mismo `AccountMenu`: en escritorio con «Mi cuenta» antes de «Cerrar sesión»; en celular los enlaces van primero y la fila «Mi cuenta» no se repite (`account-link-desktop-only`).
+- **Entrada:** `GET /cuenta` trae `operador_de_plataforma`. Tras iniciar sesión (o tras el cambio obligatorio de la contraseña) el operador va a «Barberías», sin pasar por `/negocios`. Con contraseña temporal solo puede cambiarla.
+- **Guardas de ruta:** el operador que abre cualquier ruta que no sea suya (`meta.platform`), «Mi cuenta», el cambio de contraseña o una página pública sin sesión (términos, privacidad, preferencias, recuperar la contraseña, aceptar invitación) va a «Barberías» (la API le responde 404 en toda ruta de una barbería). Quien no es operador **puede abrir la dirección** (el guard no decide permisos): el marco muestra la barra que tendría en cualquier otra pantalla y el estado «Esta sección es solo para el operador de plataforma» (`PlatformDenied`, un `EmptyState` como los demás «solo para…»; la API responde 403 `prohibido`). Ninguna barra del cliente, del dueño ni del colaborador tiene un enlace del operador.
+- **«Mi cuenta» del operador:** la pantalla común (`/cuenta/*`) con la barra del operador y las secciones Datos, Seguridad y Apariencia. **Sin «Avisos»** (los recordatorios son del cliente, lámina 22); `/cuenta/avisos` lleva a Datos.
+
+### Barberías (lámina 47)
+Título «Barberías», la línea «Estado, dueño y meses de alquiler pendientes de cada barbería.» y el botón «Registrar barbería» (ícono «+» de 16 px). Bajo ellos, el campo de búsqueda («Buscar barbería por nombre», 480 px como máximo en escritorio) y el control segmentado «Todas / Activas / Bloqueadas». **La API filtra** (`estado`, `buscar`); no hay paginación. La búsqueda espera 300 ms tras la última tecla y el filtro de estado pide al instante.
+- **Escritorio:** tabla con encabezados «Barbería» (nombre, que es el enlace al detalle, y la ciudad), «Enlace» (`/b/enlace`), «Estado», «Dueño» (nombre, correo y teléfono) y «Meses pendientes» (cifras tabulares, a la derecha). **Celular:** una tarjeta de 16 px con borde `line` por barbería, con los mismos datos y «Meses pendientes: N». Ambas listas existen en la página y la hoja de estilos oculta la que no corresponde.
+- **Etiqueta de estado:** la misma de todo el sistema (`StatusLabel`, ver «Etiqueta de estado»): solo texto, sin punto ni ícono ni color de estado. «Activa» y «Bloqueada» en `fg`.
+- **Estados:** cargando (esqueleto, `aria-busy`, los controles se quedan); error («No pudimos cargar las barberías», «Revise su conexión e inténtelo de nuevo.» y «Reintentar», con `ErrorState`); **vacío por filtro** («Ninguna barbería coincide», con el texto que nombra el estado y la búsqueda y «Quitar filtros»; **no es un error**: sin `role="alert"` y con los controles a la vista); y vacío sin barberías («Aún no hay barberías registradas», sin controles). Una región `role="status"` anuncia el total («3 barberías.») o «Ninguna barbería coincide.».
+
+### Detalle de la barbería (lámina 48)
+«Volver a Barberías», el nombre (`h1`) y su etiqueta de estado. Secciones «Barbería» (nombre, ciudad, enlace público, estado), «Dueño» (nombre, correo, teléfono) y «Alquiler» (**en celular va primero**): «Meses pendientes» y la tabla «Cuotas de alquiler» con «Vence» («10 jul 2026»), «Monto» (`₡25.000`) y «Estado». La nota «Solo las cuotas vencidas sin pagar cuentan como meses pendientes.» y, al pie, la nota de que el operador no ve datos operativos. **No muestra el teléfono de la barbería** (PL-03).
+- **Etiqueta de la cuota:** también `StatusLabel`, solo texto: «Pendiente» o «Pagada». Una cuota pendiente que aún no vence dice «Pendiente» con su fecha; el cliente no calcula qué meses cuentan: los cuenta la API (`meses_pendientes`).
+- **Cuotas del contrato:** la API declara `cuotas` como una lista de cualquier cosa; el cliente comprueba cada elemento (`vence`, `monto`, `estado`) antes de mostrarlo y descarta el que no tenga esa forma (`readInstallments`).
+- **Estados:** cargando (esqueleto), error con «Reintentar», «No encontramos esta barbería» (404) y «acceso denegado» (403).
+
+### Registrar barbería (lámina 49)
+«Volver a Barberías», «Registrar barbería», «Registre la barbería y a su dueño. El enlace público se genera solo a partir del nombre.» y dos grupos (`fieldset`): «Datos de la barbería» (Nombre, Ciudad, Teléfono) y «Datos del dueño» (Nombre completo, Correo electrónico con su ayuda «Si ese correo ya tiene cuenta, se le asigna el rol de dueño y su contraseña no cambia.», Teléfono), en una columna de 640 px. El teléfono se escribe como 8812-3456 y viaja con sus 8 dígitos.
+- **Errores:** por campo, junto al campo y asociados a él (`aria-describedby`, `aria-invalid`), con los textos de la lámina; el primer campo con error toma el foco. Los 422 de la API (`errores`, con `dueno.nombre`, `dueno.correo` y `dueno.telefono`) se muestran en su campo. Un 409 (el correo es de un operador) se muestra en el correo. Un fallo de red o un tiempo agotado (sin respuesta del servidor) no ofrece «Reintentar» a ciegas: el `ErrorState` dice «Es posible que la barbería sí se haya creado: revise «Barberías» antes de volver a intentarlo», con un enlace a «Barberías» y el botón secundario «Volver a intentar». Un fallo con respuesta de la API que no es de un campo (por ejemplo un 500) conserva «Reintentar». Lo escrito se mantiene.
+- **Éxito con cuenta creada:** «Barbería registrada», «Se creó la primera cuota de alquiler.», el resumen (barbería, ciudad, enlace público, dueño y correo) y la **contraseña temporal una sola vez**, con «Se muestra una sola vez / No se vuelve a ver al salir de esta pantalla. Entréguesela al dueño: debe cambiarla en su primer ingreso.» y el botón «Copiar» (cambia a «Copiada»; una región `role="status"` anuncia «Contraseña copiada al portapapeles.» y, si el navegador la rechaza, un `role="alert"` dice que se copie a mano). El foco pasa al título del resultado.
+- **La contraseña no se guarda:** vive solo en el estado de la pantalla (`useShopRegistration`): ni en Pinia, ni en `sessionStorage` o `localStorage`, ni en la dirección, ni en un registro. Se descarta con «Registrar otra», con «Ver barbería» y al salir de la pantalla por cualquier camino.
+- **Éxito con la cuenta existente:** el mismo resumen y un aviso informativo (`InlineNotice`, no un error): «El correo ya tenía una cuenta: se le asignó el rol de dueño de esta barbería y su contraseña no cambia.», sin contraseña ni botón de copiar.
+- **Registro del texto:** todo en «usted», también los errores por campo («Escriba el nombre de la barbería.»). La lámina 49 los dibuja en «tú»; se unificó a pedido del dueño del proyecto.
+
 ## Pendiente
 
+- **Operador de plataforma (láminas 46 a 49):** se omitió lo que la API no entrega o el issue no pide. (1) «Monto a pagar» del alquiler del detalle (lámina 48): el issue no lo incluye y los montos de la lámina son de ejemplo (PD-09). (2) El aviso previo de la lámina 49e («Este correo ya tiene una cuenta…»): la API no tiene una consulta de correos; el aviso sale solo con la respuesta del alta. (3) El teléfono de la barbería, que el contrato no entrega (PL-03).
 - **Mi cuenta:** la sección «Idioma» (#108) se suma cuando exista su pantalla; «Avisos» (#106) ya existe y es solo del cliente. El dueño y el colaborador entran a «Mi cuenta» por el menú de su barra (ver «Barra del personal»).
 - **Agenda del personal (láminas 26 a 28):** se omitió lo que la API aún no entrega. (1) «Pago», «Depósito» y «Estado del depósito» del dueño: la API aún no entrega el pago del detalle (solo `precio` y `saldo_pendiente`); se muestran «Total» y «Saldo pendiente». (2) «(dueño)» junto al autor del historial: la API entrega el nombre o «Sistema», sin rol. (3) «Le avisamos al cliente por correo»: el aviso llega con #96. (4) El desplegable de barbería de la lámina 26b: se usa el selector `/negocios` con el enlace «Cambiar de barbería». (5) Las etiquetas de estado van sin punto, como en el resto de pantallas (ver «Etiqueta de estado»).
 - **Por confirmar con ONVO:** los formatos de la identificación del SINPE Móvil de cada tipo (tabla de «Campo de texto»).

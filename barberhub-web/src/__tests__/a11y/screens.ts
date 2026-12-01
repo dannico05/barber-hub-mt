@@ -11,6 +11,7 @@ import { RESERVATION_ID, detail, mockPaymentFetch } from '../helpers/payment'
 import { scheduleApi, slot } from '../helpers/schedule'
 import { servicesApi, service } from '../helpers/services'
 import { settingsApi } from '../helpers/settings'
+import { DON_CANO, platformApi } from '../helpers/platform'
 import { OWNER_SHOP, SHOP_A, STAFF_SHOP, staffHandler } from '../helpers/staff'
 import { absence, absencesApi } from '../helpers/absences'
 import { assistedApi, assistedClient } from '../helpers/assisted'
@@ -27,10 +28,11 @@ import { VOUCHER_ID, mockVoucherFetch } from '../helpers/vouchers'
  */
 export interface Screen {
   /**
-   * Who looks at it: `guest` (no session), `client` (a session, any role) or `owner` (a session, and
-   * the fake API answers with the person as owner of the shop). The test signs in unless `guest`.
+   * Who looks at it: `guest` (no session), `client` (a session, any role), `owner` (a session, and
+   * the fake API answers with the person as owner of the shop) or `operator` (a session of a platform
+   * operator, whom the account read says so). The test signs in unless `guest`.
    */
-  session: 'guest' | 'client' | 'owner'
+  session: 'guest' | 'client' | 'owner' | 'operator'
   /** Installs the fake API (and anything else the screen needs) and returns the address to visit. */
   prepare: () => string
   /** Leaves the account unknown, so the router reads it (needed by the temporary-password screen). */
@@ -257,6 +259,19 @@ export const SCREENS: Record<string, Screen> = {
     prepare: () => `/barberias/${voucherDefinitionsApi().shopId}/bonos/${voucher().id}`,
   },
   'staff-income': { session: 'owner', prepare: incomeApi },
+  // The platform operator (#303, RF-55): their own frame, without a shop.
+  'platform-shops': {
+    session: 'operator',
+    prepare: () => (platformApi(), '/plataforma/barberias'),
+  },
+  'platform-shop': {
+    session: 'operator',
+    prepare: () => (platformApi(), `/plataforma/barberias/${DON_CANO.id}`),
+  },
+  'platform-shop-new': {
+    session: 'operator',
+    prepare: () => (platformApi(), '/plataforma/barberias/nueva'),
+  },
   'staff-settings': {
     session: 'owner',
     prepare: () => (settingsApi(), `/barberias/${SHOP_A}/configuracion`),
