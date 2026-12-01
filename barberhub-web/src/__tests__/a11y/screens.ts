@@ -14,6 +14,7 @@ import { settingsApi } from '../helpers/settings'
 import { DON_CANO, platformApi } from '../helpers/platform'
 import { OWNER_SHOP, SHOP_A, STAFF_SHOP, staffHandler } from '../helpers/staff'
 import { absence, absencesApi } from '../helpers/absences'
+import { PURA, SHOP_B, blockedMembership, blockedProblem, mockRentFetch } from '../helpers/blocked'
 import { assistedApi, assistedClient } from '../helpers/assisted'
 import { collaborator, teamApi } from '../helpers/team'
 import { voucher, voucherDefinitionsApi } from '../helpers/voucherDefinitions'
@@ -44,7 +45,7 @@ export const EXEMPT: Record<string, string> = {
   catalog:
     'Component catalog: it only exists in development (import.meta.env.DEV), the build drops it, and it is not a screen of the product.',
   'payment-return':
-    'Only redirects: on mount it sends the person to the payment page (or the voucher purchase, or home) and is on screen for a single tick. The page it sends to is registered (payment, voucher-purchase).',
+    'Only redirects: on mount it sends the person to the payment page (or the voucher purchase, or the rent window, or home) and is on screen for a single tick. The page it sends to is registered (payment, voucher-purchase).',
 }
 
 const offline = () => mockFetch(() => problem(404, { type: 'no-encontrado' }))
@@ -259,6 +260,40 @@ export const SCREENS: Record<string, Screen> = {
     prepare: () => `/barberias/${voucherDefinitionsApi().shopId}/bonos/${voucher().id}`,
   },
   'staff-income': { session: 'owner', prepare: incomeApi },
+  // A blocked shop (#308, RF-59): the owner's «Alquiler», the collaborator's notice and the customer's lock screen.
+  'staff-rent': {
+    session: 'owner',
+    prepare: () => (mockRentFetch(), `/barberias/${SHOP_A}/alquiler`),
+  },
+  'staff-blocked': {
+    session: 'client',
+    prepare: () => {
+      mockFetch(() =>
+        jsonResponse(200, {
+          data: [
+            blockedMembership(SHOP_B, 'Fade Lab', 'colaborador'),
+            blockedMembership(SHOP_A, 'Pura Navaja', 'dueno', { bloqueada: false }),
+          ],
+        }),
+      )
+      return `/barberias/${SHOP_B}/bloqueada`
+    },
+  },
+  'shop-blocked': {
+    session: 'client',
+    prepare: () => {
+      mockFetch((request) =>
+        pathOf(request) === 'GET /api/v1/mis-barberias'
+          ? jsonResponse(200, {
+              data: [
+                blockedMembership(SHOP_A, 'Pura Navaja', 'cliente', { tiene_actividad: true }),
+              ],
+            })
+          : blockedProblem(PURA),
+      )
+      return '/b/pura-navaja/no-disponible'
+    },
+  },
   // The platform operator (#303, RF-55): their own frame, without a shop.
   'platform-shops': {
     session: 'operator',
