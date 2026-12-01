@@ -13,7 +13,7 @@ import { useAccountStore } from '@/stores/account'
 // The bar of the owner and the collaborator (lámina 26 of the design). Every link points to a
 // screen of the active shop, and shows only when its route exists (`router.hasRoute`), so the bar
 // never leads to a screen that is not there yet. Whoever adds a screen adds its route name here.
-const OWNER_ONLY = ['Servicios', 'Equipo', 'Bonos', 'Ingresos', 'Configuración']
+const OWNER_ONLY = ['Servicios', 'Equipo', 'Bonos', 'Ingresos', 'Configuración', 'Alquiler']
 const LINKS = [
   {
     label: 'Agenda',
@@ -43,6 +43,7 @@ const LINKS = [
     name: 'staff-settings',
     match: ['staff-settings', 'staff-settings-billing'],
   },
+  { label: 'Alquiler', name: 'staff-rent', match: ['staff-rent'] },
 ]
 
 const router = useRouter()
@@ -52,7 +53,8 @@ const shops = useActiveShopStore()
 
 const links = computed<AccountLink[]>(() => {
   const shop = shops.active
-  if (shop === null) return []
+  // A blocked shop leaves nothing to navigate (RF-59, PL-08): the bar keeps the brand, the shop and the account only.
+  if (shop === null || shop.blocked) return []
   return LINKS.filter(
     (link) =>
       router.hasRoute(link.name) && (shop.role === 'dueno' || !OWNER_ONLY.includes(link.label)),

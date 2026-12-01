@@ -145,7 +145,16 @@ final class BlockedBarbershopAccessTest extends TestCase
             $this->assertSame(409, $response->getStatusCode(), $uri);
             $this->assertStringEndsWith(self::BLOCKED_TYPE, (string) $response->json('type'), $uri);
             $this->assertArrayNotHasKey('data', (array) $response->json(), $uri);
-            $this->assertStringNotContainsString('pura-navaja', (string) $response->getContent(), "{$uri} gives the barbershop away");
+            // Only the public link says which barbershop it is, with its name and city; any other route names nothing of it. Not even the link gives its id.
+            $named = str_ends_with($uri, '/enlaces/pura-navaja');
+            $this->assertStringNotContainsString($this->puraNavaja, (string) $response->getContent(), "{$uri} gives the barbershop away");
+            $named || $this->assertStringNotContainsString('pura-navaja', (string) $response->getContent(), "{$uri} gives the barbershop away");
+            $this->assertSame($named, $response->json('nombre') !== null && $response->json('ciudad') !== null, $uri);
+            $this->assertSame(
+                $named ? ['ciudad', 'detail', 'instance', 'nombre', 'status', 'title', 'type'] : ['detail', 'instance', 'status', 'title', 'type'],
+                collect((array) $response->json())->keys()->sort()->values()->all(),
+                "{$uri} brings more than it should",
+            );
         }
 
         $this->assertNotSame(409, $this->getJson("/api/v1/archivos/barbershops/{$this->puraNavaja}/logo/inexistente.png")->getStatusCode(), 'The files of a blocked barbershop are still served.');

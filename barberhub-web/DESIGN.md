@@ -995,6 +995,41 @@ Título «Barberías», la línea «Estado, dueño y meses de alquiler pendiente
 - **Éxito con la cuenta existente:** el mismo resumen y un aviso informativo (`InlineNotice`, no un error): «El correo ya tenía una cuenta: se le asignó el rol de dueño de esta barbería y su contraseña no cambia.», sin contraseña ni botón de copiar.
 - **Registro del texto:** todo en «usted», también los errores por campo («Escriba el nombre de la barbería.»). La lámina 49 los dibuja en «tú»; se unificó a pedido del dueño del proyecto.
 
+## Barbería bloqueada y alquiler (#308, láminas 50 a 52)
+
+RF-59, PL-05, PL-06, PL-08, PL-09. Diseño de origen: láminas 50, 51 y 52 de la v7. Son pantallas del cliente web solamente: la API decide los permisos y el bloqueo.
+
+### Rutas y quién llega adónde
+- `/b/:enlace/no-disponible` (`shop-blocked`, pública): la lámina 50, para el cliente y para quien no tiene rol. `ShopBlockedView` pregunta al enlace público: un 409 `barberia-bloqueada` es su respuesta (trae `nombre` y `ciudad`); un 200 lleva a la portada.
+- `/barberias/:barberia/bloqueada` (`staff-blocked`): la lámina 51, para el colaborador. El dueño no llega aquí (va a «Alquiler») ni una barbería que funciona.
+- `/barberias/:barberia/alquiler` (`staff-rent`, solo el dueño): la lámina 52. También se abre con la barbería activa (enlace «Alquiler» de la barra del dueño).
+- **Manejo central del 409:** el cliente HTTP avisa (`setBarbershopBlockedHandler`) y `router/blocked.ts` lee de nuevo la lista de barberías para saber el rol: dueño a «Alquiler», colaborador al aviso, cliente o sin rol a la lámina 50. Ninguna pantalla muestra un error genérico por ese 409. La guarda del router hace lo mismo antes de cargar: con la barbería bloqueada, toda ruta de la barbería lleva a la ventana del rol (`meta.blockedOk` marca las dos abiertas).
+- **El cliente que conserva algo (PL-09):** `my-bookings`, `booking-detail`, `waitlist` y `vouchers` llevan `meta.blockedMode = 'customer-own'`: no lo sacan a la lámina 50. `shopStore` lee la barbería de su lista (el enlace público de una barbería bloqueada no entrega su `id`) y queda en modo bloqueado (`shopStore.blocked`): se ve, se cancela una reserva, se sale de una fila y se rechaza una oferta; **reprogramar, continuar al pago, aceptar una oferta y comprar un bono se ven deshabilitados** (`aria-describedby` a la explicación) y no se muestra la cabecera de la barbería ni el catálogo. El 409 queda de respaldo: marca la barbería como bloqueada y la pantalla pasa a ese modo.
+- **La barra del dueño o del colaborador de una barbería bloqueada** solo lleva la marca, la barbería y la cuenta. El selector de barbería (`/negocios`) conserva la bloqueada y la rotula «Bloqueada».
+
+### Pantalla de bloqueo (`BlockedNotice`, nuevo)
+Columna de 640 px con el mensaje a la izquierda, un círculo de 56 px (borde `line-strong`, relleno `surface`, ícono `fg-muted` de 24 px: «Ban» para el cliente, «Lock» para el personal) y el `h1` de 24 px, que toma el foco al cargar. La lámina 50 va en «tú» (así está en la lámina) y la 51 en «usted». Con `tiene_actividad`, la línea «Para administrar tus reservas actuales con esta barbería ingresa a:» y el acceso «Mis reservas»; sin actividad, ninguna de las dos.
+
+### Cuota de alquiler (`RentInstallments`, nuevo)
+Tarjeta de 16 px con el `h2` «Cuotas» y una tabla con `caption` oculto, «Vence» («10 jul 2026»), «Monto» (`₡25.000`, cifras tabulares) y «Estado» con `StatusLabel` («Pendiente» o «Pagada»). La más antigua primero. El monto de la lámina es de ejemplo: se muestra el que devuelve la API.
+
+### Paso de pago del alquiler (`RentPaymentStep`, nuevo)
+Reutiliza el de las reservas: `CardForm` (la tarjeta se cambia por un identificador directo en ONVO; nunca llega a la API), `SinpeForm`, `SinpeInstructions`, `OptionGroup`, `usePaymentPolling` y `BaseButton`. La pasarela de la plataforma y sus métodos los dice la API (`pasarela`, `metodos_de_pago` de «Alquiler»): ONVO con tarjeta y SINPE Móvil, PayPal solo con «Continuar a PayPal». Arriba, «Meses pendientes» (en `danger` si hay) y «Monto a pagar», y el botón «Pagar ₡75.000».
+
+### Estados de «Alquiler»
+Con meses pendientes y bloqueada (`role="status"`, «Su barbería está bloqueada»); pago en curso (el botón dice «Pagando…», deshabilitado y `aria-busy`); **«Esperando la confirmación del pago»** (`role="status"` `aria-live="polite"`: volver del navegador no desbloquea; se revisa cada 3 s hasta 3 minutos) con «Si no completó el pago, podrá intentarlo de nuevo a las HH:MM» (`vence_el` del pago) y, pasada esa hora, «Intentar de nuevo»; **«Aún no recibimos la confirmación»** con «Revisar de nuevo» cuando la espera se agota o la lectura falla (ni pagado ni fallido); pago fallido (`role="alert"`, el `motivo` de la API); pago confirmado y desbloqueada; sin meses pendientes (barbería activa); cargando (esqueleto); y error con «Reintentar». **Solo la API confirma:** la dirección de retorno de la pasarela (`/pago/retorno`) solo lleva a la ventana, que consulta el pago; «Pago confirmado» y el desbloqueo salen únicamente de un pago `aprobado`, y entonces se leen de nuevo el alquiler y la lista de barberías.
+
+### Divergencias de las láminas 50 a 52
+1. **Cuotas sin punto ni check:** `StatusLabel` es solo texto en todo el sistema (ver «Etiqueta de estado»); la lámina dibuja un punto ámbar en «Pendiente» y un check en «Pagada».
+2. **«Tipo de error: barberia-bloqueada»** (lámina 51) va en la fuente del texto, 12 px, en `fg-muted`: la guía no admite fuentes monoespaciadas.
+3. **Selector de barbería abierto (51e):** se usa el selector `/negocios` con el botón «Cambiar barbería»; no hay desplegable en la barra, como en la lámina 26b.
+4. **Botón de 48 px**, no de 52: los flujos de pago usan `size="large"`.
+5. **«Aún no recibimos la confirmación» y «Revisar de nuevo»**, y «Intentar de nuevo» tras `vence_el`, no están en las láminas: siguen el patrón de «Verificar ahora» de las reservas.
+6. **«Pagar» con el paso de pago real** en lugar del recuadro punteado «Paso de pago de la pasarela» (lámina 52c): la lámina lo dibuja como un lugar reservado.
+7. **Identidad de la barbería (lámina 50):** el nombre y la ciudad vienen del 409 del enlace público; con sesión sin ellos se usa el nombre de la lista y no se muestra la ciudad.
+8. **«Mis filas» y «Mis bonos»** (enlaces bajo el aviso de «Mis reservas» bloqueada): la lámina 50 solo ofrece «Mis reservas», pero la actividad también incluye bonos y filas y salir de una fila o rechazar una oferta se hace allí.
+9. **«Ir a la agenda» tras pagar** no redirige solo: la persona lee la confirmación y entra cuando quiere.
+
 ## Pendiente
 
 - **Operador de plataforma (láminas 46 a 49):** se omitió lo que la API no entrega o el issue no pide. (1) «Monto a pagar» del alquiler del detalle (lámina 48): el issue no lo incluye y los montos de la lámina son de ejemplo (PD-09). (2) El aviso previo de la lámina 49e («Este correo ya tiene una cuenta…»): la API no tiene una consulta de correos; el aviso sale solo con la respuesta del alta. (3) El teléfono de la barbería, que el contrato no entrega (PL-03).

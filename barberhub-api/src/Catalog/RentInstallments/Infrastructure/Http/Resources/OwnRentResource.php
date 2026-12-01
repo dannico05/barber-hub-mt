@@ -6,9 +6,9 @@ namespace Src\Catalog\RentInstallments\Infrastructure\Http\Resources;
 
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Src\Catalog\RentInstallments\Application\DTOs\OwnRent;
-use Src\Catalog\RentInstallments\Application\DTOs\RentInstallmentSummary;
 
 /**
  * @property-read OwnRent $resource
@@ -23,9 +23,9 @@ final class OwnRentResource extends JsonResource
     }
 
     /**
-     * Expose the pending months, what paying them costs, whether paying is possible and the installments.
+     * Expose the pending months, what paying them costs, whether paying is possible, the installments and how the platform charges the rent.
      *
-     * @return array{meses_pendientes: int, monto_pendiente: int, puede_pagar: bool, cuotas: list<array{vence: string, monto: int, estado: 'pendiente'|'pagada'}>}
+     * @return array{meses_pendientes: int, monto_pendiente: int, puede_pagar: bool, cuotas: AnonymousResourceCollection, pasarela: string, metodos_de_pago: list<string>}
      */
     public function toArray(Request $request): array
     {
@@ -37,11 +37,11 @@ final class OwnRentResource extends JsonResource
             /** Verdadero solo si hay meses pendientes: sin ellos no hay nada que pagar. */
             'puede_pagar' => $this->rent->pendingMonths > 0,
             /** Todas las cuotas, la de vencimiento más reciente primero. */
-            'cuotas' => array_map(static fn (RentInstallmentSummary $installment): array => [
-                'vence' => $installment->dueOn,
-                'monto' => $installment->amount,
-                'estado' => $installment->status === 'paid' ? 'pagada' : 'pendiente',
-            ], $this->rent->installments),
+            'cuotas' => RentInstallmentResource::collection($this->rent->installments),
+            /** Pasarela con la que la plataforma cobra el alquiler: `onvo` o `paypal`. Es la de la plataforma, nunca la que la barbería eligió para sus reservas. Ejemplo: onvo. */
+            'pasarela' => $this->rent->channel->gateway,
+            /** Métodos de pago que admite esa pasarela: `tarjeta` y `sinpe_movil` con ONVO, solo `tarjeta` con PayPal. Ejemplo: ["tarjeta","sinpe_movil"]. */
+            'metodos_de_pago' => $this->rent->channel->methods,
         ];
     }
 }

@@ -16,7 +16,10 @@ final readonly class GetBarbershopByLink
     /** Receive the port that reads barbershops by their link. */
     public function __construct(private PublicBarbershopReader $reader) {}
 
-    /** Return the public data of the barbershop a link opens; a malformed link opens none, so it is not queried (RF-02). A blocked barbershop answers `barberia-bloqueada` (RF-59). */
+    /**
+     * Return the public data of the barbershop a link opens; a malformed link opens none, so it is not queried (RF-02). A blocked barbershop answers
+     * `barberia-bloqueada` with its name and city, the same two data its link always showed, and nothing else (RF-59, PL-08).
+     */
     public function execute(string $link): PublicBarbershop
     {
         try {
@@ -27,9 +30,9 @@ final readonly class GetBarbershopByLink
 
         $barbershop = $this->reader->findByLink($link) ?? throw BarbershopNotFoundException::create();
 
-        // A blocked barbershop shows nothing of itself through its link (RF-59, PL-08): the customer is told it is not available.
+        // A blocked barbershop shows only its name and city through its link (RF-59, PL-08): the customer is told which one is not available.
         if ($barbershop->blocked) {
-            throw BarbershopBlockedException::create();
+            throw BarbershopBlockedException::ofBarbershop($barbershop->name, $barbershop->city);
         }
 
         return $barbershop;

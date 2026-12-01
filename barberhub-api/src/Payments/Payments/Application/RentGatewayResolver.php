@@ -6,6 +6,7 @@ namespace Src\Payments\Payments\Application;
 
 use Src\Payments\Payments\Application\Contracts\PaymentGateway;
 use Src\Payments\Payments\Application\Contracts\PaymentGatewayRegistry;
+use Src\Payments\Payments\Application\DTOs\PaymentChannel;
 use Src\Payments\Payments\Domain\Entities\RentPayment;
 use Src\Payments\Payments\Domain\Exceptions\PaymentMethodNotSupportedException;
 use Src\Payments\Payments\Domain\ValueObjects\PaymentMethod;
@@ -34,6 +35,12 @@ final readonly class RentGatewayResolver
         }
 
         return $gateway;
+    }
+
+    /** The provider the platform charges the rent with and the methods it admits, which the owner needs to know before paying. Public data: no credentials. */
+    public function channel(): PaymentChannel
+    {
+        return PaymentChannel::ofGateway($this->gateways->for($this->provider));
     }
 
     /** The gateway of a rent payment already created: the one of its own provider, whatever the platform uses now. */

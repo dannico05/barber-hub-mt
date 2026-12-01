@@ -27,6 +27,8 @@ RF-59 pide que el dueño de una barbería bloqueada vea sus cuotas y pague todos
 
 **Registro técnico.** `rent_payment.started` (autor: el dueño) y `rent_payment.settled` (autor: el sistema), con solo estado y monto; el desbloqueo ya queda como `barbershop.unblocked` (sistema).
 
+**Ampliación (#308): lo que el cliente necesita para pagar.** `GET .../alquiler` suma `pasarela` (`onvo` o `paypal`) y `metodos_de_pago` (`tarjeta` y `sinpe_movil` con ONVO; solo `tarjeta` con PayPal), con la misma forma que la reserva y tomados de `RENT_PAYMENT_GATEWAY` por el puerto `RentPaymentChannel` de `Catalog/RentInstallments`, que `PaymentsRentPaymentChannel` implementa preguntando a `QuoteRentPaymentChannel`; sin ellos el cliente no sabe si pedir el formulario de la tarjeta, el de SINPE Móvil o ninguno. Sus `cuotas` pasan a tener `CuotaDeAlquiler` como tipo (antes `unknown[]`). El pago de alquiler suma `vence_el`: mientras está `pendiente`, el instante (`RentPayment::expiresAt`, 30 minutos después de crearse) desde el que volver a pagar crea otro pago en lugar de devolver el mismo; el cliente lo usa para decirle al dueño desde cuándo puede intentarlo de nuevo. Es `null` cuando el pago ya no está pendiente.
+
 ## Consecuencias
 
 - Un aviso aprobado tardío de un pago vencido cuyas cuotas ya pagó otro deja un cobro duplicado que el sistema no devuelve: queda solo en el registro técnico.

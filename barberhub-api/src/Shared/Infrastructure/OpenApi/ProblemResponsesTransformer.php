@@ -27,6 +27,9 @@ final readonly class ProblemResponsesTransformer implements DocumentTransformer
     /** The route that opens a barbershop by its public link has no `{barberia}`, so it has no middleware to tell it, but it answers the block too (RF-59). */
     private const string LINK_OPERATION = 'catalog.barbershops.show-by-link';
 
+    /** The name of the response of the block of the public link, which also carries the name and the city of the barbershop. */
+    private const string LINK_RESPONSE = 'BarbershopBlockedByLink';
+
     /** Operations whose own rule answers a 409 `conflicto` the code cannot show: the owner of the new barbershop is a platform operator (PL-01, ADR 0017). */
     private const array CONFLICT_OPERATIONS = ['catalog.barbershops.store'];
 
@@ -40,6 +43,11 @@ final readonly class ProblemResponsesTransformer implements DocumentTransformer
         $forbidden = $this->register($document, ProblemType::Forbidden, $this->problemSchema());
 
         $blocked = $this->register($document, ProblemType::BarbershopBlocked, $this->problemSchema());
+        // The public link is the only route whose block names the barbershop: it brings its name and city, the data the link always showed (RF-59, PL-08).
+        $blockedByLink = $this->register($document, ProblemType::BarbershopBlocked, $this->problemSchema()
+            ->addProperty('nombre', new StringType)
+            ->addProperty('ciudad', new StringType)
+            ->setRequired(['type', 'title', 'status', 'detail', 'instance', 'nombre', 'ciudad']), self::LINK_RESPONSE);
         $conflict = $this->register($document, ProblemType::Conflict, $this->problemSchema());
 
         $invalidData = $this->register($document, ProblemType::InvalidData, $this->problemSchema()->addProperty(
@@ -65,7 +73,7 @@ final readonly class ProblemResponsesTransformer implements DocumentTransformer
                 }
 
                 if ($this->answersBarbershopBlocked($operation)) {
-                    $operation->addResponse($blocked);
+                    $operation->addResponse($operation->operationId === self::LINK_OPERATION ? $blockedByLink : $blocked);
                 }
 
                 if (in_array($operation->operationId, self::CONFLICT_OPERATIONS, true)) {
@@ -105,14 +113,14 @@ final readonly class ProblemResponsesTransformer implements DocumentTransformer
     }
 
     /** Add a reusable problem response to the document components. */
-    private function register(OpenApi $document, ProblemType $type, ObjectType $schema): Reference
+    private function register(OpenApi $document, ProblemType $type, ObjectType $schema, ?string $name = null): Reference
     {
         $response = Response::make($type->status())
             ->setDescription(__("problems.{$type->value}.title"))
             ->setContent(ProblemDetailsRenderer::CONTENT_TYPE, Schema::fromType($schema));
 
         return $document->components->add(
-            new Reference('responses', $type->name, $document->components),
+            new Reference('responses', $name ?? $type->name, $document->components),
             $response,
         );
     }

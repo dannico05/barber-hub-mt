@@ -15,6 +15,13 @@ export const routes: RouteRecordRaw[] = [
     meta: { public: true },
   },
   {
+    // The shop is blocked for unpaid rent (RF-59, PL-08): what the customer sees instead of the shop. Public, like the shop.
+    path: '/b/:enlace/no-disponible',
+    name: 'shop-blocked',
+    component: () => import('@/views/ShopBlockedView.vue'),
+    meta: { public: true },
+  },
+  {
     path: '/b/:enlace/pago/:reserva',
     name: 'payment',
     component: () => import('@/views/PaymentView.vue'),
@@ -30,7 +37,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/b/:enlace/bonos',
     name: 'vouchers',
     component: () => import('@/views/VouchersView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, blockedMode: 'customer-own' },
   },
   {
     path: '/b/:enlace/bonos/:bono/compra',
@@ -42,19 +49,19 @@ export const routes: RouteRecordRaw[] = [
     path: '/b/:enlace/mis-reservas',
     name: 'my-bookings',
     component: () => import('@/views/MyBookingsView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, blockedMode: 'customer-own' },
   },
   {
     path: '/b/:enlace/mis-reservas/:reserva',
     name: 'booking-detail',
     component: () => import('@/views/BookingDetailView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, blockedMode: 'customer-own' },
   },
   {
     path: '/b/:enlace/lista-de-espera',
     name: 'waitlist',
     component: () => import('@/views/WaitlistView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, blockedMode: 'customer-own' },
   },
   {
     path: '/pago/retorno',
@@ -190,6 +197,21 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/components/ReservationPanel.vue'),
       },
     ],
+  },
+  {
+    // «Alquiler» (#308, RF-59): the only screen the owner of a blocked shop reaches, also open when the shop works. The
+    // collaborator has no way in: the notice of the block is theirs.
+    path: '/barberias/:barberia/alquiler',
+    name: 'staff-rent',
+    component: () => import('@/views/StaffRentView.vue'),
+    meta: { requiresAuth: true, requiresStaffShop: true, requiresOwner: true, blockedOk: true },
+  },
+  {
+    // The collaborator of a blocked shop reaches nothing of it (RF-59, PL-08): every route of the shop leads here.
+    path: '/barberias/:barberia/bloqueada',
+    name: 'staff-blocked',
+    component: () => import('@/views/StaffBlockedView.vue'),
+    meta: { requiresAuth: true, requiresStaffShop: true, blockedOk: true },
   },
   {
     // «Reserva asistida» (#102, RF-12): only the owner registers a reservation for a person without an account. It has
