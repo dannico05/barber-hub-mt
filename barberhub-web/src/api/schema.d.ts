@@ -907,7 +907,7 @@ export interface paths {
         };
         /**
          * Listar mis barberías
-         * @description Devuelve las barberías donde la persona autenticada tiene una membresía activa, ordenadas por `nombre`, con su `id` (el que las demás rutas usan en `{barberia}`), el `enlace` público el `rol` que tiene en cada una (`dueno`, `colaborador` o `cliente`) y su `colaborador`, el identificador de su perfil de colaborador en esa barbería (el del colaborador y el del dueño que también atiende, CO-02), o `null` si no tiene perfil; solo se devuelve el de la propia persona. Una persona puede tener roles distintos en barberías distintas. Una membresía inactiva, como la de un colaborador desactivado, no aparece, y solo salen las membresías de la propia persona. Sin ninguna, `data` es una lista vacía. No lleva `{barberia}` porque no hay barbería en curso: el cliente guarda la elegida y la envía en las demás rutas, donde el servidor verifica la membresía (404 si no existe). Responde 401 `no-autenticado` sin token.
+         * @description Devuelve las barberías donde la persona autenticada tiene una membresía activa, ordenadas por `nombre`, con su `id` (el que las demás rutas usan en `{barberia}`), el `enlace` público el `rol` que tiene en cada una (`dueno`, `colaborador` o `cliente`) y su `colaborador`, el identificador de su perfil de colaborador en esa barbería (el del colaborador y el del dueño que también atiende, CO-02), o `null` si no tiene perfil; solo se devuelve el de la propia persona. Una persona puede tener roles distintos en barberías distintas. Una membresía inactiva, como la de un colaborador desactivado, no aparece, y solo salen las membresías de la propia persona. Una barbería bloqueada por falta de pago del alquiler sigue en la lista, con `bloqueada` en `true` (RF-43, PL-09); para el cliente de una barbería bloqueada, `tiene_actividad` dice si tiene reservas, bonos pagados o filas activas en ella (entonces el cliente web muestra el acceso a «Mis reservas»), y en cualquier otro caso es `null`. Sin ninguna, `data` es una lista vacía. No lleva `{barberia}` porque no hay barbería en curso: el cliente guarda la elegida y la envía en las demás rutas, donde el servidor verifica la membresía (404 si no existe). Responde 401 `no-autenticado` sin token.
          */
         get: operations["catalog.barbershops.mine"];
         put?: never;
@@ -1653,7 +1653,7 @@ export interface components {
             /** @description Cuotas vencidas sin pagar; una que vence hoy todavía no cuenta. */
             meses_pendientes: number;
             /** @description Cuotas del alquiler, la de vencimiento más reciente primero. */
-            cuotas: unknown[];
+            cuotas: components["schemas"]["CuotaDeAlquiler"][];
         };
         /** BarberiaDelDirectorio */
         BarberiaDelDirectorio: {
@@ -1948,6 +1948,25 @@ export interface components {
             nombre: string;
             correo: string;
         };
+        /** CuotaDeAlquiler */
+        CuotaDeAlquiler: {
+            /**
+             * @description Día de vencimiento, `AAAA-MM-DD`.
+             * @example 2026-12-10
+             */
+            vence: string;
+            /**
+             * @description Monto de la cuota en colones.
+             * @example 25000
+             */
+            monto: number;
+            /**
+             * @description `pendiente` o `pagada`.
+             * @example pendiente
+             * @enum {string}
+             */
+            estado: "pagada" | "pendiente";
+        };
         /** DatosDeBarberia */
         DatosDeBarberia: {
             id: string;
@@ -2093,6 +2112,16 @@ export interface components {
              * @example 0192f0c4-7a10-7c3e-9d21-5b8e4f6a1c09
              */
             colaborador: string | null;
+            /**
+             * @description Si la plataforma bloqueó la barbería por falta de pago del alquiler (RF-58). Una barbería bloqueada sigue en la lista, con su rol, para que la persona la vea y pueda entrar a lo que le corresponde (RF-43, PL-09).
+             * @example false
+             */
+            bloqueada: boolean;
+            /**
+             * @description Solo para quien es cliente de una barbería bloqueada: `true` si tiene reservas, bonos pagados o filas activas en ella, y entonces el cliente web muestra el acceso a «Mis reservas»; `false` si no tiene ninguna. Es `null` cuando no aplica: la barbería no está bloqueada o el rol no es de cliente (PL-09).
+             * @example null
+             */
+            tiene_actividad: boolean | null;
         };
         /** MiCuenta */
         MiCuenta: {
@@ -2712,6 +2741,40 @@ export interface components {
                 };
             };
         };
+        /** @description Barbería no disponible */
+        BarbershopBlocked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": {
+                    /** Format: uri */
+                    type: string;
+                    title: string;
+                    status: number;
+                    detail: string;
+                    /** Format: uri */
+                    instance: string;
+                };
+            };
+        };
+        /** @description Conflicto */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": {
+                    /** Format: uri */
+                    type: string;
+                    title: string;
+                    status: number;
+                    detail: string;
+                    /** Format: uri */
+                    instance: string;
+                };
+            };
+        };
         /** @description Datos inválidos */
         InvalidData: {
             headers: {
@@ -2867,6 +2930,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -2920,6 +2984,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.absences.store": {
@@ -2950,6 +3015,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -2974,6 +3040,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "vouchers.on-sale.index": {
@@ -3014,6 +3081,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "vouchers.definitions.index": {
@@ -3040,6 +3108,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "vouchers.definitions.store": {
@@ -3070,6 +3139,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3098,6 +3168,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "vouchers.definitions.update": {
@@ -3129,6 +3200,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3156,6 +3228,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.closures.store": {
@@ -3186,6 +3259,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3210,6 +3284,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "reservations.assisted-clients.index": {
@@ -3239,6 +3314,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.payment-policy.show": {
@@ -3265,6 +3341,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.payment-policy.update": {
@@ -3295,6 +3372,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3322,6 +3400,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.collaborators.store": {
@@ -3352,6 +3431,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3379,6 +3459,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.collaborators.show": {
@@ -3406,6 +3487,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.collaborators.update": {
@@ -3437,6 +3519,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3469,6 +3552,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3501,6 +3585,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3544,6 +3629,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3769,6 +3855,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.details.update": {
@@ -3799,6 +3886,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -3869,6 +3957,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.show-by-link": {
@@ -3894,6 +3983,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.features.show": {
@@ -3920,6 +4010,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.features.update": {
@@ -3950,6 +4041,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4000,6 +4092,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.opening-hours.store": {
@@ -4030,6 +4123,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4054,6 +4148,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.images.logo": {
@@ -4084,6 +4179,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4115,6 +4211,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4147,6 +4244,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.invitations.index": {
@@ -4173,6 +4271,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.invitations.store": {
@@ -4203,6 +4302,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4227,6 +4327,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "waitlist.entries.store": {
@@ -4257,6 +4358,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4284,6 +4386,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "waitlist.entries.destroy": {
@@ -4307,6 +4410,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.barbershops.mine": {
@@ -4356,6 +4460,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "waitlist.offers.accept": {
@@ -4387,6 +4492,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4415,6 +4521,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "payments.payments.returned": {
@@ -4507,6 +4614,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4535,6 +4643,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "payments.payments.refund": {
@@ -4562,6 +4671,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "identity.platform.account.show": {
@@ -4628,6 +4738,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "reservations.reservations.store": {
@@ -4658,6 +4769,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4689,6 +4801,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4720,6 +4833,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4762,6 +4876,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "reservations.reservations.show": {
@@ -4795,6 +4910,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "reservations.reservations.reschedule": {
@@ -4826,6 +4942,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4854,6 +4971,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "reservations.reservations.close": {
@@ -4885,6 +5003,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -4923,6 +5042,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "vouchers.purchased.sold": {
@@ -4960,6 +5080,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.services.index": {
@@ -4986,6 +5107,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "catalog.services.store": {
@@ -5016,6 +5138,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -5048,6 +5171,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -5080,6 +5204,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
             422: components["responses"]["InvalidData"];
         };
     };
@@ -5106,6 +5231,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "identity.tokens.store": {

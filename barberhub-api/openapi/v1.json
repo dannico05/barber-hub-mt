@@ -319,6 +319,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
                     }
                 }
             },
@@ -478,6 +481,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -536,6 +542,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -576,6 +585,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -688,6 +700,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -737,6 +752,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -796,6 +814,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -851,6 +872,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -918,6 +942,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -967,6 +994,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1026,6 +1056,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -1066,6 +1099,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1129,6 +1165,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -1175,6 +1214,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1233,6 +1275,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -1282,6 +1327,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1341,6 +1389,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -1387,6 +1438,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1443,6 +1497,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1510,6 +1567,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1580,6 +1640,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -1648,6 +1711,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -1735,6 +1801,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2070,6 +2139,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2126,6 +2198,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2302,6 +2377,9 @@
                             }
                         }
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2345,6 +2423,9 @@
                                 }
                             }
                         }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2393,6 +2474,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2450,6 +2534,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2536,6 +2623,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2594,6 +2684,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2634,6 +2727,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2695,6 +2791,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2754,6 +2853,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2822,6 +2924,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2871,6 +2976,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -2930,6 +3038,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -2970,6 +3081,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -3031,6 +3145,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3081,6 +3198,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3122,6 +3242,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3131,7 +3254,7 @@
         "/mis-barberias": {
             "get": {
                 "operationId": "catalog.barbershops.mine",
-                "description": "Devuelve las barber\u00edas donde la persona autenticada tiene una membres\u00eda activa, ordenadas por `nombre`, con su `id` (el que las dem\u00e1s rutas usan en `{barberia}`), el `enlace` p\u00fablico el `rol` que tiene en cada una (`dueno`, `colaborador` o `cliente`) y su `colaborador`, el identificador de su perfil de colaborador en esa barber\u00eda (el del colaborador y el del due\u00f1o que tambi\u00e9n atiende, CO-02), o `null` si no tiene perfil; solo se devuelve el de la propia persona. Una persona puede tener roles distintos en barber\u00edas distintas. Una membres\u00eda inactiva, como la de un colaborador desactivado, no aparece, y solo salen las membres\u00edas de la propia persona. Sin ninguna, `data` es una lista vac\u00eda. No lleva `{barberia}` porque no hay barber\u00eda en curso: el cliente guarda la elegida y la env\u00eda en las dem\u00e1s rutas, donde el servidor verifica la membres\u00eda (404 si no existe). Responde 401 `no-autenticado` sin token.",
+                "description": "Devuelve las barber\u00edas donde la persona autenticada tiene una membres\u00eda activa, ordenadas por `nombre`, con su `id` (el que las dem\u00e1s rutas usan en `{barberia}`), el `enlace` p\u00fablico el `rol` que tiene en cada una (`dueno`, `colaborador` o `cliente`) y su `colaborador`, el identificador de su perfil de colaborador en esa barber\u00eda (el del colaborador y el del due\u00f1o que tambi\u00e9n atiende, CO-02), o `null` si no tiene perfil; solo se devuelve el de la propia persona. Una persona puede tener roles distintos en barber\u00edas distintas. Una membres\u00eda inactiva, como la de un colaborador desactivado, no aparece, y solo salen las membres\u00edas de la propia persona. Una barber\u00eda bloqueada por falta de pago del alquiler sigue en la lista, con `bloqueada` en `true` (RF-43, PL-09); para el cliente de una barber\u00eda bloqueada, `tiene_actividad` dice si tiene reservas, bonos pagados o filas activas en ella (entonces el cliente web muestra el acceso a \u00abMis reservas\u00bb), y en cualquier otro caso es `null`. Sin ninguna, `data` es una lista vac\u00eda. No lleva `{barberia}` porque no hay barber\u00eda en curso: el cliente guarda la elegida y la env\u00eda en las dem\u00e1s rutas, donde el servidor verifica la membres\u00eda (404 si no existe). Responde 401 `no-autenticado` sin token.",
                 "summary": "Listar mis barber\u00edas",
                 "tags": [
                     "Mis barber\u00edas"
@@ -3208,6 +3331,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3276,6 +3402,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3331,6 +3460,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -3487,6 +3619,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3543,6 +3678,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3598,6 +3736,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -3691,6 +3832,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -3818,6 +3962,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3878,6 +4025,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -3937,6 +4087,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -4057,6 +4210,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -4128,6 +4284,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -4195,6 +4354,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -4250,6 +4412,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -4319,6 +4484,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -4413,6 +4581,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -4506,6 +4677,9 @@
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -4555,6 +4729,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -4613,6 +4790,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -4681,6 +4861,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -4751,6 +4934,9 @@
                     "422": {
                         "$ref": "#/components/responses/InvalidData"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
+                    },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
                     }
@@ -4797,6 +4983,9 @@
                                 }
                             }
                         }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/BarbershopBlocked"
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
@@ -5448,7 +5637,9 @@
                     "cuotas": {
                         "type": "array",
                         "description": "Cuotas del alquiler, la de vencimiento m\u00e1s reciente primero.",
-                        "items": {}
+                        "items": {
+                            "$ref": "#/components/schemas/CuotaDeAlquiler"
+                        }
                     }
                 },
                 "required": [
@@ -6372,6 +6563,42 @@
                 ],
                 "title": "CuentaOperador"
             },
+            "CuotaDeAlquiler": {
+                "type": "object",
+                "properties": {
+                    "vence": {
+                        "type": "string",
+                        "description": "D\u00eda de vencimiento, `AAAA-MM-DD`.",
+                        "examples": [
+                            "2026-12-10"
+                        ]
+                    },
+                    "monto": {
+                        "type": "integer",
+                        "description": "Monto de la cuota en colones.",
+                        "examples": [
+                            25000
+                        ]
+                    },
+                    "estado": {
+                        "type": "string",
+                        "description": "`pendiente` o `pagada`.",
+                        "enum": [
+                            "pagada",
+                            "pendiente"
+                        ],
+                        "examples": [
+                            "pendiente"
+                        ]
+                    }
+                },
+                "required": [
+                    "vence",
+                    "monto",
+                    "estado"
+                ],
+                "title": "CuotaDeAlquiler"
+            },
             "DatosDeBarberia": {
                 "type": "object",
                 "properties": {
@@ -6784,6 +7011,23 @@
                         "examples": [
                             "0192f0c4-7a10-7c3e-9d21-5b8e4f6a1c09"
                         ]
+                    },
+                    "bloqueada": {
+                        "type": "boolean",
+                        "description": "Si la plataforma bloque\u00f3 la barber\u00eda por falta de pago del alquiler (RF-58). Una barber\u00eda bloqueada sigue en la lista, con su rol, para que la persona la vea y pueda entrar a lo que le corresponde (RF-43, PL-09).",
+                        "examples": [
+                            false
+                        ]
+                    },
+                    "tiene_actividad": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Solo para quien es cliente de una barber\u00eda bloqueada: `true` si tiene reservas, bonos pagados o filas activas en ella, y entonces el cliente web muestra el acceso a \u00abMis reservas\u00bb; `false` si no tiene ninguna. Es `null` cuando no aplica: la barber\u00eda no est\u00e1 bloqueada o el rol no es de cliente (PL-09).",
+                        "examples": [
+                            null
+                        ]
                     }
                 },
                 "required": [
@@ -6791,7 +7035,9 @@
                     "nombre",
                     "enlace",
                     "rol",
-                    "colaborador"
+                    "colaborador",
+                    "bloqueada",
+                    "tiene_actividad"
                 ],
                 "title": "MiBarberia"
             },
@@ -8579,6 +8825,78 @@
             },
             "Forbidden": {
                 "description": "Acci\u00f3n no permitida",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "type": "integer"
+                                },
+                                "detail": {
+                                    "type": "string"
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "instance"
+                            ]
+                        }
+                    }
+                }
+            },
+            "BarbershopBlocked": {
+                "description": "Barber\u00eda no disponible",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "type": "integer"
+                                },
+                                "detail": {
+                                    "type": "string"
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "instance"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Conflict": {
+                "description": "Conflicto",
                 "content": {
                     "application/problem+json": {
                         "schema": {

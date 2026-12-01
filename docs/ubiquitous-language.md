@@ -184,7 +184,7 @@ La cuota (`RentInstallment`, tabla `rent_installments`, módulo `Catalog/RentIns
 | Vencimiento de la cuota | `dueOn` | `due_on` | `vence` |
 | Estado de la cuota (pendiente, pagada) | `InstallmentStatus` | `status` | `pendiente`, `pagada` |
 | Meses pendientes (se cuentan, no se guardan) | `pendingMonths()` | — (se calcula) | `meses_pendientes` |
-| Barbería bloqueada (la plataforma le retiró el acceso por falta de pago, PL-07) | `blocked` (`BarbershopBlockState`), `BarbershopStatus::Blocked` | `barbershops.blocked_at` (nula = no bloqueada) | `estado: bloqueada` en el listado del operador (RF-56); lo demás lo expone RF-59 |
+| Barbería bloqueada (la plataforma le retiró el acceso por falta de pago, PL-07) | `blocked` (`BarbershopBlockState`), `BarbershopStatus::Blocked` | `barbershops.blocked_at` (nula = no bloqueada) | `estado: bloqueada` en el listado del operador (RF-56); `bloqueada` y `tiene_actividad` en `mis-barberias` y el tipo `barberia-bloqueada` (RF-59, ADR 0019) |
 | Bloquear, desbloquear la barbería | `BlockBarbershopForOverdueRent`, `UnblockBarbershopWithoutPendingRent` | — | — |
 | Barberías de la plataforma (el listado y el detalle del operador, RF-56) | `ListPlatformBarbershops`, `GetPlatformBarbershop`, `PlatformBarbershopReader`, `PlatformRentReader` | funciones `list_barbershops_for_platform`, `list_rent_installments_for_platform` | `/plataforma/barberias`, `/plataforma/barberias/{inquilino}` |
 | Inquilino (la barbería vista desde la plataforma: el parámetro del detalle del operador; no es `{barberia}`, que es la barbería en la que actúa la sesión) | `Barbershop` | `barbershops` | `{inquilino}` |
@@ -259,7 +259,7 @@ Un **tipo de error estable** es un tipo fijo de error RFC 9457 que el cliente we
 | `bono-con-ventas` | El bono ya se vendió: sus sesiones, su vigencia y sus servicios no se cambian (RF-26) |
 | `colaborador-con-reservas` | El colaborador tiene reservas confirmadas por atender: no se desactiva hasta que el dueño las reprograme o las cancele (CO-03) |
 | `ausencia-con-reservas` | El bloqueo de agenda cae sobre reservas confirmadas o temporales vigentes del colaborador: no se guarda hasta que el dueño las reprograme o las cancele (CO-06) |
-| `barberia-bloqueada` | La barbería está bloqueada por falta de pago del alquiler (PL-08) |
+| `barberia-bloqueada` | La barbería está bloqueada por falta de pago del alquiler: sus rutas públicas, su colaborador y su dueño (salvo el alquiler) lo reciben con 409 (RF-59, PL-08; ADR 0019) |
 | `demasiadas-solicitudes` | Se superó el límite de solicitudes |
 | `error-interno` | Cualquier otro fallo, sin detalles técnicos |
 | `servicio-no-disponible` | El servicio no está disponible en este momento |

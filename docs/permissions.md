@@ -8,6 +8,7 @@ Qué puede hacer cada persona en cada operación de la API (RF-42, RF-55; reglas
 2. El rol es por barbería y se lee de la ruta (`{barberia}`), nunca del token, del cuerpo ni de un encabezado. El token de Sanctum identifica a la persona y no lleva permisos por rol, porque una persona puede ser dueña en una barbería y clienta en otra (UP-07).
 3. Sin rol en la barbería de la ruta, o con un recurso de otra barbería o de otra persona, la respuesta es **404**, con el mismo cuerpo que un recurso inexistente (UP-06).
 4. Con rol pero insuficiente para la operación, la respuesta es **403** `prohibido`.
+   - **Con la barbería bloqueada** (RF-59), una ruta que no deja pasar a esa persona responde **409** `barberia-bloqueada`, después de conocer el rol (quien no tiene rol sigue recibiendo 404) y antes del filtro de rol: ver «Con la barbería bloqueada (RF-59)».
 5. Una persona tiene un único rol por barbería (UP-07): lo garantiza la llave única `(user_id, barbershop_id)` de `memberships`.
 6. PostgreSQL es la segunda barrera: la seguridad a nivel de fila oculta las filas de otra barbería aunque una consulta olvide el filtro (MT-06).
 
@@ -168,10 +169,30 @@ Quien no tiene rol pasa y la operación le crea el de cliente; el dueño y el co
 | `GET api/v1/barberias/{barberia}/administracion/bonos-vendidos` | Rol | dueño | Bonos vendidos en la barbería, con el nombre del cliente, saldo y vigencia: solo su dueño (RF-29, MT-02). Colaborador y cliente reciben 403. |
 | `PATCH api/v1/barberias/{barberia}/administracion/bonos/{bono}` | Rol | dueño | Bonos de la barbería: solo su dueño (UP-03, RF-26). Editar, retirar o reactivar. |
 
+## Con la barbería bloqueada (RF-59)
+
+Una barbería bloqueada por falta de pago del alquiler (`barbershops.blocked_at`, ADR 0016) deja de ofrecer sus servicios sin deshacer nada de lo confirmado (PL-08, PL-09, PL-10; [ADR 0019](adr/0019-blocked-barbershop-access-declared-per-route.md)). **Cada ruta con `{barberia}` declara qué deja pasar**: la regla de `AccessMatrix` lo dice con `->whenBlocked(BlockedAccess::...)` y el middleware de la ruta lo repite como segundo argumento (`barbershop:member,closed`). La prueba guardiana falla si falta, si no coinciden o si la ruta no figura en la matriz, y `BlockedBarbershopAccessTest` recorre cada ruta como las nueve personas.
+
+| Declaración | Con la barbería bloqueada | Rutas |
+| --- | --- | --- |
+| `closed` | Todos reciben 409 `barberia-bloqueada`: el público, el cliente, el colaborador y el dueño (el colaborador, en cualquier operación, incluso las que nunca fueron suyas). | Servicios, disponibilidad, reservar, proponer, bonos a la venta, comprar, anotarse en una fila, aceptar una oferta, reprogramar, pagar una reserva, la agenda y el cierre de reservas, los reembolsos y toda la administración. |
+| `owner-rent` | Pasa solo el dueño; los demás reciben 409. Es la ventana del alquiler. | Ninguna todavía: las agrega el issue siguiente. `BlockedBarbershopAccessTest` lo demuestra con una ruta de prueba. |
+| `customer-own` | Pasa el cliente y quien no tiene rol (no tiene nada que ver y no se le da pista); el resto recibe 409. Es lo que el cliente conserva para administrar lo suyo (PL-09). | `mis-reservas`, `mis-bonos`, `mis-filas`, `mis-ofertas`, el detalle de una reserva, cancelar una reserva, salir de una fila, rechazar una oferta y leer un pago. |
+| `always` | Pasa todo el mundo, bloqueada o no. | Los archivos públicos (logo, banner e imágenes de servicios): no ofrecen nada. |
+
+Fuera de la matriz:
+
+- `GET /enlaces/{enlace}` responde 409 `barberia-bloqueada` y no devuelve ningún dato (`GetBarbershopByLink`). El directorio no cambia.
+- El operador de plataforma no cambia: sus rutas no llevan `{barberia}` y, en una de barbería, recibe el 404 de siempre.
+- El aviso de las pasarelas, la expiración de reservas temporales, los reembolsos y los recordatorios no pasan por el middleware y se siguen procesando (PL-10).
+- Los canales privados de la agenda (`private-barberia.{barberia}` y el del colaborador) rechazan con el mismo 409 a quien tenga rol en una barbería bloqueada; el canal de la persona no cambia.
+- `GET /mis-barberias` mantiene la barbería bloqueada y agrega `bloqueada` y `tiene_actividad` (solo para el cliente de una barbería bloqueada: si tiene reservas, bonos pagados o filas activas; `null` en cualquier otro caso).
+
 ## Cómo agregar una ruta
 
 1. Escribir su regla en `AccessMatrix::rules()` con la clase que corresponda (pública, de plataforma, con sesión, de primer uso, con rol o con rol y propiedad) y, si no es pública, el perfil de respuestas de `AccessMatrix::OUTCOMES`.
-2. Agregarla a este documento.
-3. Si la ruta tiene un recurso propio, registrarlo además en `TenantResources` (`docs/architecture.md`, «Aislamiento entre barberías»).
+2. Si lleva `{barberia}`, declarar qué deja pasar con la barbería bloqueada (`->whenBlocked(BlockedAccess::...)`) y repetirlo en el middleware de la ruta (`barbershop:<modo>,<acceso>`).
+3. Agregarla a este documento.
+4. Si la ruta tiene un recurso propio, registrarlo además en `TenantResources` (`docs/architecture.md`, «Aislamiento entre barberías»).
 
 La prueba guardiana falla mientras falte cualquiera de los pasos.

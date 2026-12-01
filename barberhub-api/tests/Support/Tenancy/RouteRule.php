@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Tenancy;
 
+use Src\Shared\Domain\ValueObjects\BlockedAccess;
+
 /**
  * What a route of the application is meant to demand, written down by hand so that a new route cannot be protected (or left
  * open) by accident: the guard test compares it with the middleware the route really has (RF-42, UP-02).
@@ -43,6 +45,7 @@ final readonly class RouteRule
      * @param  bool  $scoped  Public route that sets the barbershop of the URL ("barbershop:public").
      * @param  bool  $conditional  A route the framework or a package registers only in some environments.
      * @param  string|null  $outcomes  Profile of expected answers per actor (AccessMatrix::OUTCOMES); null for public routes.
+     * @param  BlockedAccess|null  $blocked  What the route lets through while its barbershop is blocked for unpaid rent (RF-59); every route with `{barberia}` must declare it.
      */
     private function __construct(
         public string $kind,
@@ -51,7 +54,14 @@ final readonly class RouteRule
         public bool $scoped = false,
         public bool $conditional = false,
         public ?string $outcomes = null,
+        public ?BlockedAccess $blocked = null,
     ) {}
+
+    /** The same rule, declaring what the route lets through while its barbershop is blocked (RF-59, PL-08, PL-09). */
+    public function whenBlocked(BlockedAccess $access): self
+    {
+        return new self($this->kind, $this->roles, $this->note, $this->scoped, $this->conditional, $this->outcomes, $access);
+    }
 
     public static function public(string $reason, bool $scoped = false, bool $conditional = false): self
     {

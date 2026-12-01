@@ -8,7 +8,7 @@ use Src\Catalog\Invitations\Infrastructure\Http\Controllers\InvitationLinkContro
 
 // Administration: only the owner of the barbershop invites, sees the pending invitations and cancels them.
 Route::prefix('barberias/{barberia}/administracion/invitaciones')
-    ->middleware(['auth:sanctum', 'barbershop', 'role:owner'])
+    ->middleware(['auth:sanctum', 'barbershop:member,closed', 'role:owner'])
     ->name('catalog.invitations.')
     ->controller(InvitationController::class)
     ->whereUuid(['barberia', 'invitacion'])
