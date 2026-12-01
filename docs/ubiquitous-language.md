@@ -175,7 +175,7 @@ El **saldo pendiente** es lo que falta cobrar del servicio en el local (precio m
 
 ### Alquiler y bloqueo (M19)
 
-La cuota (`RentInstallment`, tabla `rent_installments`, módulo `Catalog/RentInstallments`), su vencimiento, su estado y los meses pendientes se confirmaron en el #295; el estado de bloqueo y el autor «sistema», en el #296; el resto, cuando su issue lo cree.
+La cuota (`RentInstallment`, tabla `rent_installments`, módulo `Catalog/RentInstallments`), su vencimiento, su estado y los meses pendientes se confirmaron en el #295; el estado de bloqueo y el autor «sistema», en el #296; el pago del alquiler y la pasarela de la plataforma, en el #307; el resto, cuando su issue lo cree.
 
 | Negocio | Código | Base de datos | API |
 | --- | --- | --- | --- |
@@ -189,6 +189,12 @@ La cuota (`RentInstallment`, tabla `rent_installments`, módulo `Catalog/RentIns
 | Barberías de la plataforma (el listado y el detalle del operador, RF-56) | `ListPlatformBarbershops`, `GetPlatformBarbershop`, `PlatformBarbershopReader`, `PlatformRentReader` | funciones `list_barbershops_for_platform`, `list_rent_installments_for_platform` | `/plataforma/barberias`, `/plataforma/barberias/{inquilino}` |
 | Inquilino (la barbería vista desde la plataforma: el parámetro del detalle del operador; no es `{barberia}`, que es la barbería en la que actúa la sesión) | `Barbershop` | `barbershops` | `{inquilino}` |
 | Estado de la barbería (activa o bloqueada) | `BarbershopStatus::Active`, `BarbershopStatus::Blocked` | derivado de `barbershops.blocked_at` | `estado`: `activa`, `bloqueada` |
+| Pago del alquiler (lo que el dueño paga a la plataforma para liquidar sus meses pendientes; no es el pago de una reserva) | `RentPayment`, `RentPaymentId`, `PayRent`, `GetRentPayment` | `rent_payments` | `pagos` (`/administracion/alquiler/pagos`), recurso `PagoDeAlquiler` |
+| Pago de alquiler vencido (siguió pendiente más de 30 minutos y se creó otro) | `PaymentStatus::Expired`, `RentPayment::expire()`, `RentPayment::VALIDITY_MINUTES` | `rent_payments.status = 'expired'` | `vencido` |
+| Cuotas que liquida un pago de alquiler | `RentPayment::$installmentIds`, `SettleRentInstallments` | `rent_payment_installments` | `meses` (la cantidad) |
+| Ventana del alquiler (la única que el dueño tiene con la barbería bloqueada) | `GetOwnRent`, `BlockedAccess::OwnerRent` | — | `/administracion/alquiler`: `meses_pendientes`, `monto_pendiente`, `puede_pagar`, `cuotas` |
+| Pasarela de la plataforma (la que cobra el alquiler; una para toda la plataforma, distinta de la de cada barbería) | `RentGatewayResolver`, `payments.rent_gateway` | — (variable de entorno `RENT_PAYMENT_GATEWAY`) | — |
+| Registro técnico del pago del alquiler | `AuditAction::RentPaymentStarted`, `AuditAction::RentPaymentSettled` | `audit_log.action`: `rent_payment.started`, `rent_payment.settled`, `rent_payment.installments_already_paid` | — |
 | Autor «sistema» del registro técnico | `AuditEntry::bySystem()` | `audit_log.actor_user_id` nulo | — |
 
 ### Mi cuenta y sus atajos (cliente web)
