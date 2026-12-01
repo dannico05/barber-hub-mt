@@ -26,4 +26,20 @@ interface RentInstallmentRepository
      * @return list<RentInstallment>
      */
     public function unpaidOf(BarbershopId $barbershopId): array;
+
+    /**
+     * Every installment of the barbershop, the latest due date first.
+     *
+     * @return list<RentInstallment>
+     */
+    public function allOf(BarbershopId $barbershopId): array;
+
+    /**
+     * Mark as paid, in one conditional write, the unpaid installments of the barbershop with these identifiers: one that is already paid
+     * or belongs to another barbershop changes nothing, so settling twice is harmless (PA-05).
+     *
+     * @param  list<RentInstallmentId>  $ids
+     * @return int How many installments this call paid.
+     */
+    public function markPaid(BarbershopId $barbershopId, array $ids, DateTimeImmutable $at): int;
 }
