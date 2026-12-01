@@ -24,7 +24,7 @@ RF-59 y PL-08 a PL-10 piden que una barbería bloqueada por falta de pago (`barb
 
 **La matriz de acceso obliga a declararlo.** `RouteRule::whenBlocked(BlockedAccess)` es obligatorio en toda ruta con `{barberia}`, y `RouteAccessGuardTest` falla si la regla no lo declara, si el middleware no lo repite o si ambos difieren. `BlockedBarbershopAccessTest` recorre todas esas rutas con la barbería bloqueada, como las nueve personas de la matriz, y exige lo que cada declaración dice.
 
-**La ruta pública por enlace** (`GET /enlaces/{enlace}`) no lleva `{barberia}`: `GetBarbershopByLink` lanza la misma excepción y no devuelve ningún dato. El directorio no cambia.
+**La ruta pública por enlace** (`GET /enlaces/{enlace}`) no lleva `{barberia}`: `GetBarbershopByLink` lanza la misma excepción y no devuelve los datos de la barbería. **Ampliación (#308):** ese 409 lleva solo `nombre` y `ciudad` (`BarbershopBlockedException::ofBarbershop`, que implementa `HasProblemMembers`), los dos datos que el enlace ya mostraba a cualquiera y que el cliente web necesita para decir cuál barbería no está disponible. Nunca el `id`, el teléfono, la dirección, el correo, las redes, el dueño, el enlace ni nada de su operación; el resto de las rutas y los canales siguen sin nombrar la barbería (`BarbershopBlockedException::create()`). El contrato lo declara aparte (`BarbershopBlockedByLink`, con `nombre` y `ciudad` obligatorios) porque es el único 409 de bloqueo que los trae. El directorio no cambia.
 
 **Los procesos sin sesión no pasan por el middleware**: webhooks, expiración de reservas temporales, reembolsos y recordatorios usan `BarbershopProcessScope` y no se ven afectados (PL-10). Dos pruebas lo demuestran, junto con la de #296.
 
@@ -44,6 +44,7 @@ RF-59 y PL-08 a PL-10 piden que una barbería bloqueada por falta de pago (`barb
 ## Consecuencias
 
 - Cada petición a una ruta `closed` cuesta una consulta más (una fila por llave primaria).
+- Quien conoce el enlace de una barbería bloqueada ve su nombre y su ciudad en el 409: no es una filtración, porque son los datos que ese mismo enlace entrega mientras la barbería está activa, y `BlockedBarbershopAccessTest` y `PublicBarbershopLinkTest` exigen que no salga nada más.
 - Con la barbería bloqueada, una persona sin rol que pide `mis-reservas`, `mis-bonos`, `mis-filas` o `mis-ofertas` sigue recibiendo la lista vacía y no se le da pista del bloqueo; `POST /reservas`, `/bonos/.../compras`, `/filas` y `/reservas/propuesta` le responden 409: son operaciones que ofrecen algo, y el enlace público ya le dice lo mismo.
 - El cliente puede cancelar su reserva con la barbería bloqueada; el reembolso del depósito sigue su camino (PL-10). El dueño no puede devolver dinero a mano (`POST /pagos/{pago}/reembolsos` está cerrada): es una operación de la barbería, no del alquiler.
 - Ver el detalle de un pago con la barbería bloqueada es de `customer-own`, así que el dueño no lo lee; el cliente sí, porque así confirma un pago ya iniciado (PL-10).
