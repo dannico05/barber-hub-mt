@@ -24,6 +24,9 @@ erDiagram
     collaborators ||--o{ collaborator_absences : "se ausenta en"
     barbershops ||--o{ assisted_clients : "registra"
     barbershops ||--o{ rent_installments : "paga"
+    barbershops ||--o{ rent_payments : "paga el alquiler con"
+    rent_payments ||--|{ rent_payment_installments : "liquida"
+    rent_installments ||--o{ rent_payment_installments : "se liquida en"
     collaborators ||--o{ reservations : "atiende"
     services ||--o{ reservations : "se reserva en"
     memberships |o--o{ reservations : "reserva"
@@ -266,12 +269,42 @@ La cuota mensual de alquiler que una barbería paga a la plataforma (RF-57, PL-0
 | `id`, `barbershop_id` | `uuid` | Llave primaria (UUID v7, con `DEFAULT uuidv7()` de respaldo) y llave foránea a `barbershops` en cascada. Llave candidata `(id, barbershop_id)` |
 | `amount` | `integer` | Colones enteros con IVA de 13 % incluido; `CHECK (amount > 0)`. Se copia del alquiler vigente al crear la cuota y **nunca cambia**: modificar el monto vigente solo afecta a las cuotas que se creen después (la cuota es el hecho de cuánto se debía ese mes, como el precio de una reserva, SV-03) |
 | `due_on` | `date` | Día de vencimiento en hora de Costa Rica (HO-03): el día del mes en que se dio de alta la barbería o, si el mes no lo tiene, el último día del mes (PL-05) |
-| `status` | `varchar(20)` | `pending` (por defecto) o `paid`; `CHECK` `rent_installments_status_check`. Pagar es del RF-59: este issue solo crea cuotas pendientes |
+| `status` | `varchar(20)` | `pending` (por defecto) o `paid`; `CHECK` `rent_installments_status_check`. Pasa a `paid` solo cuando el aviso verificado de la pasarela aprueba el pago de alquiler que la incluye, en la misma transacción que el desbloqueo (RF-59, #307); una cuota nunca vuelve a `pending` |
 | `created_at`, `updated_at` | `timestamptz` | |
 
 El bloqueo de la barbería por cuotas vencidas (RF-58) vive en `barbershops.blocked_at`, no aquí: esta tabla solo dice qué se debe. Ver «barbershops».
 
 El operador de plataforma lee las cuotas de todas las barberías (RF-56) por la función `list_rent_installments_for_platform`, sin cambiar la política de la tabla y sin agregar tablas ni columnas (ver «Lecturas del operador de plataforma: las barberías y su alquiler (#302)» en [database.md](database.md)). La llave única `rent_installments_due_unique` `(barbershop_id, due_on)` es la idempotencia: una barbería tiene una cuota por vencimiento, y la generación inserta con `ON CONFLICT DO NOTHING`, así que dos ejecuciones el mismo día (o dos procesos a la vez) no duplican nada. **No hay contador de meses pendientes**: son las cuotas con `status = 'pending'` y `due_on` anterior al día de hoy en Costa Rica, contadas (consulta `CountPendingRentMonths`). Una cuota que vence hoy todavía no está vencida: lo está desde la medianoche de Costa Rica.
+
+### rent_payments
+
+Lo que el dueño de una barbería paga a la plataforma para liquidar sus meses pendientes (RF-59, PL-06). **No es el pago de una reserva** (`payments` está ligado a una reserva o a un bono comprado y a la pasarela de la barbería): es otro concepto, con su tabla, su entidad (`RentPayment`) y la pasarela de la plataforma ([ADR 0020](adr/0020-rent-payment-and-platform-gateway.md)). Existe desde el issue #307 (migración `create_rent_payments_tables`), con la política de fila `rent_payments_barbershop_isolation` (ver [database.md](database.md)).
+
+| Columna | Tipo | Regla |
+| --- | --- | --- |
+| `id`, `barbershop_id` | `uuid` | Llave primaria (UUID v7, con `DEFAULT uuidv7()` de respaldo) y llave foránea a `barbershops` en cascada. Llave candidata `(id, barbershop_id)` |
+| `provider` | `varchar(10)` | `onvo` o `paypal`: la pasarela de la plataforma en el momento de crear el pago (`RENT_PAYMENT_GATEWAY`); un cobro en curso sigue con la suya. `CHECK` |
+| `method` | `varchar(20)` | `card` o `sinpe_movil`; `CHECK`. Nunca se guardan el token ni los datos del medio de pago |
+| `status` | `varchar(10)` | `pending`, `approved`, `rejected`, `failed` o `expired`; `CHECK`. `expired` es un pago que siguió pendiente más de 30 minutos y fue reemplazado: conserva su cobro y, si su aprobación llega tarde, igual liquida las cuotas pendientes. No hay `refunded`: el pago de alquiler no se reembolsa desde el sistema |
+| `amount` | `integer` | Colones enteros, la suma de las cuotas que liquida, calculada por el servidor y fijada al crear el pago; `CHECK (amount > 0)` |
+| `provider_currency`, `provider_amount`, `provider_exchange_rate` | `char(3)`, `integer`, `integer` | Lo que cobró la pasarela en su moneda, solo para trazabilidad. Nulas hasta que la pasarela crea el cobro; `CHECK` de que la moneda y el monto vienen juntos |
+| `provider_payment_id`, `provider_capture_id` | `varchar(100)` | El identificador del cobro en la pasarela (nulo hasta que existe; obligatorio si está aprobado) y el de la captura. `provider_payment_id` es único por pasarela y lo usa la función `locate_rent_payment_of_notice` |
+| `failure_reason` | `varchar(255)` | La frase para el dueño de un rechazo o un fallo; `CHECK` de que solo existe en `rejected` o `failed` |
+| `created_by_user_id` | `uuid` | El dueño que inició el pago. Sin llave foránea: la prueba de quién lo hizo es el registro técnico y una cuenta no se borra |
+| `created_at`, `updated_at` | `timestamptz` | |
+
+Índice único parcial `rent_payments_one_pending_per_barbershop_idx (barbershop_id) WHERE status = 'pending'`: una barbería tiene a lo sumo un pago de alquiler pendiente, que es la idempotencia del botón de pagar. Los rechazados, fallidos, vencidos y aprobados no limitan los siguientes.
+
+### rent_payment_installments
+
+Las cuotas que un pago de alquiler liquida, **fijadas al crear el pago** (PL-06): el aviso que lo aprueba marca pagadas exactamente esas, aunque otra cuota haya vencido mientras tanto. Política de fila `rent_payment_installments_barbershop_isolation`.
+
+| Columna | Tipo | Regla |
+| --- | --- | --- |
+| `id` | `uuid` | Llave primaria (UUID v7) |
+| `rent_payment_id`, `rent_installment_id`, `barbershop_id` | `uuid` | Llaves foráneas **compuestas** `(rent_payment_id, barbershop_id)` a `rent_payments` y `(rent_installment_id, barbershop_id)` a `rent_installments`, ambas en cascada: un pago nunca liquida la cuota de otra barbería |
+
+Llave única `(rent_payment_id, rent_installment_id)`.
 
 ## Reservas
 

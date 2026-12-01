@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Src\Payments\Payments\Infrastructure\Http\Controllers\PaymentController;
 use Src\Payments\Payments\Infrastructure\Http\Controllers\PaymentNoticeController;
+use Src\Payments\Payments\Infrastructure\Http\Controllers\RentPaymentController;
 use Src\Payments\Payments\Infrastructure\Http\Controllers\VoucherPurchaseController;
 use Src\Payments\Payments\Infrastructure\Http\Middleware\GuardNoticeBody;
 
@@ -45,3 +46,15 @@ Route::post('barberias/{barberia}/pagos/{pago}/reembolsos', [PaymentController::
     ->middleware(['auth:sanctum', 'barbershop:member,closed', 'role:owner'])
     ->name('payments.payments.refund')
     ->whereUuid(['barberia', 'pago']);
+
+// The owner pays the rent of their barbershop with the gateway of the platform (RF-59, PL-06), also while it is blocked: it is what the block
+// leaves open (PL-08). Only the owner; a collaborator and a customer are refused and a person without a role gets the usual 404 (UP-06). Paying
+// only starts the payment: the verified notice of the gateway settles it. Reading it asks nobody.
+Route::post('barberias/{barberia}/administracion/alquiler/pagos', [RentPaymentController::class, 'store'])
+    ->middleware(['auth:sanctum', 'barbershop:member,owner-rent', 'role:owner'])
+    ->name('payments.rent.store')
+    ->whereUuid('barberia');
+Route::get('barberias/{barberia}/administracion/alquiler/pagos/{pago_alquiler}', [RentPaymentController::class, 'show'])
+    ->middleware(['auth:sanctum', 'barbershop:member,owner-rent', 'role:owner'])
+    ->name('payments.rent.show')
+    ->whereUuid(['barberia', 'pago_alquiler']);

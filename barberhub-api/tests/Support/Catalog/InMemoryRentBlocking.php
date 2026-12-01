@@ -13,6 +13,8 @@ use Src\Catalog\RentInstallments\Application\Contracts\BarbershopScope;
 use Src\Catalog\RentInstallments\Application\Contracts\RegisteredBarbershops;
 use Src\Catalog\RentInstallments\Application\UseCases\BlockBarbershopForOverdueRent;
 use Src\Catalog\RentInstallments\Application\UseCases\CountPendingRentMonths;
+use Src\Catalog\RentInstallments\Application\UseCases\GetPayableRent;
+use Src\Catalog\RentInstallments\Application\UseCases\SettleRentInstallments;
 use Src\Catalog\RentInstallments\Application\UseCases\UnblockBarbershopWithoutPendingRent;
 use Src\Catalog\RentInstallments\Domain\Contracts\RentInstallmentRepository;
 use Src\Catalog\RentInstallments\Domain\Entities\RentInstallment;
@@ -60,6 +62,28 @@ final class InMemoryRentBlocking implements BarbershopBlockState, BarbershopScop
     public function unblocker(): UnblockBarbershopWithoutPendingRent
     {
         return new UnblockBarbershopWithoutPendingRent($this, new CountPendingRentMonths($this), $this->audit);
+    }
+
+    /** The use case that tells what a payment of the rent settles, over these ports. */
+    public function payable(): GetPayableRent
+    {
+        return new GetPayableRent($this);
+    }
+
+    /** The use case that pays the installments of an approved rent payment and unblocks, over these ports. */
+    public function settler(): SettleRentInstallments
+    {
+        return new SettleRentInstallments($this, $this, $this->unblocker());
+    }
+
+    /**
+     * The identifiers of the installments of a barbershop, the oldest due date first.
+     *
+     * @return list<string>
+     */
+    public function idsOf(string $barbershopId): array
+    {
+        return array_map(static fn (RentInstallment $installment): string => $installment->id->value, array_reverse($this->allOf(new BarbershopId($barbershopId))));
     }
 
     /**
@@ -165,6 +189,29 @@ final class InMemoryRentBlocking implements BarbershopBlockState, BarbershopScop
             $this->installments,
             static fn (RentInstallment $installment): bool => $installment->barbershopId->value === $barbershopId->value && $installment->status === InstallmentStatus::Pending,
         ));
+    }
+
+    public function allOf(BarbershopId $barbershopId): array
+    {
+        $own = array_values(array_filter($this->installments, static fn (RentInstallment $installment): bool => $installment->barbershopId->value === $barbershopId->value));
+        usort($own, static fn (RentInstallment $a, RentInstallment $b): int => $b->dueOn <=> $a->dueOn);
+
+        return $own;
+    }
+
+    public function markPaid(BarbershopId $barbershopId, array $ids, DateTimeImmutable $at): int
+    {
+        $paid = 0;
+        $values = array_map(static fn (RentInstallmentId $id): string => $id->value, $ids);
+
+        foreach ($this->installments as $position => $installment) {
+            if ($installment->barbershopId->value === $barbershopId->value && $installment->status === InstallmentStatus::Pending && in_array($installment->id->value, $values, true)) {
+                $this->installments[$position] = RentInstallment::reconstitute($installment->id, $installment->barbershopId, $installment->amount, $installment->dueOn, InstallmentStatus::Paid);
+                $paid++;
+            }
+        }
+
+        return $paid;
     }
 
     private function day(string $dueOn): DateTimeImmutable

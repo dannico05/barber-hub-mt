@@ -147,6 +147,7 @@ Se copia `.env.example` a `.env` y se completan los valores. El `.env` real no s
 | Variable | Para qué sirve | ¿Secreta? |
 | --- | --- | --- |
 | `PAYMENTS_DEFAULT_GATEWAY` | Pasarela por defecto (`onvo` o `paypal`) para barberías que no eligieron una. | No |
+| `RENT_PAYMENT_GATEWAY` | Pasarela con que la plataforma cobra el alquiler (`onvo` o `paypal`); usa las credenciales de prueba `ONVO_*` y `PAYPAL_*`. | No |
 | `ONVO_SECRET_KEY` | Llave secreta de pruebas de ONVO. | **Sí** |
 | `ONVO_BASE_URL` | URL base de la API. Por defecto `https://api.onvopay.com/v1`. | No |
 | `ONVO_RETURN_URL` | Dirección de retorno tras una autenticación 3DS. | No |

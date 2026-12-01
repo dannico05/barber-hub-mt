@@ -72,6 +72,7 @@ trait BuildsAccessScenario
             'bono' => $this->insertVoucherDefinition($this->puraNavaja, [$this->degradado]),
             'fila' => $this->insertWaitlistEntry($this->puraNavaja, $this->anaMembership, $this->degradado),
             'oferta' => $this->insertLostOffer($this->puraNavaja, $this->anaMembership, $this->degradado, $this->daniela),
+            'pago_alquiler' => $this->insertRentPayment($this->puraNavaja, $this->owner),
             // The barbershop that the operator reads in the detail of the platform: it is not the one of the URL, it is the resource.
             'inquilino' => $this->puraNavaja,
         ];
@@ -95,6 +96,7 @@ trait BuildsAccessScenario
             'bono' => $this->insertVoucherDefinition($this->fadeLab, [$this->corte]),
             'fila' => $this->insertWaitlistEntry($this->fadeLab, $beaMembership, $this->corte),
             'oferta' => $this->insertLostOffer($this->fadeLab, $beaMembership, $this->corte, $this->mauricio),
+            'pago_alquiler' => $this->insertRentPayment($this->fadeLab, $foreignOwner),
             'inquilino' => $this->fadeLab,
         ];
         $mauricioAccount = (string) DB::table('collaborators')->where('id', $this->mauricio)->value('user_id');
@@ -181,6 +183,32 @@ trait BuildsAccessScenario
         return $id;
     }
 
+    /**
+     * Insert an overdue installment of the rent and the payment pending that settles it, and return the identifier of the payment. It has no charge in
+     * the provider, so reading it asks nobody, and paying finds it open and returns it without charging.
+     */
+    private function insertRentPayment(string $barbershopId, string $ownerId): string
+    {
+        $installment = (string) Str::uuid7();
+        $id = (string) Str::uuid7();
+        $this->scopeQueriesTo($barbershopId);
+        DB::table('rent_installments')->insert(['id' => $installment, 'barbershop_id' => $barbershopId, 'amount' => 25000, 'due_on' => '2026-09-10', 'status' => 'pending']);
+        DB::table('rent_payments')->insert([
+            'id' => $id,
+            'barbershop_id' => $barbershopId,
+            'provider' => 'onvo',
+            'method' => 'card',
+            'status' => 'pending',
+            'amount' => 25000,
+            'created_by_user_id' => $ownerId,
+            // Just created at the instant of the scenario (the clock of the tests), so it is not stale and paying returns it.
+            'created_at' => '2030-03-01 07:59:00-06',
+        ]);
+        DB::table('rent_payment_installments')->insert(['rent_payment_id' => $id, 'rent_installment_id' => $installment, 'barbershop_id' => $barbershopId]);
+
+        return $id;
+    }
+
     private function insertInvitation(string $barbershopId): string
     {
         $id = (string) Str::uuid7();
@@ -247,7 +275,7 @@ trait BuildsAccessScenario
         foreach ([$this->puraNavaja, $this->fadeLab] as $barbershopId) {
             $this->scopeQueriesTo($barbershopId);
 
-            foreach (['reservations', 'reservation_status_history', 'payments', 'services', 'collaborators', 'collaborator_services', 'collaborator_shifts', 'closures', 'collaborator_absences', 'assisted_clients', 'opening_hours', 'waitlist_entries', 'waitlist_offers'] as $table) {
+            foreach (['reservations', 'reservation_status_history', 'payments', 'services', 'collaborators', 'collaborator_services', 'collaborator_shifts', 'closures', 'collaborator_absences', 'assisted_clients', 'opening_hours', 'waitlist_entries', 'waitlist_offers', 'rent_installments', 'rent_payments'] as $table) {
                 $fingerprint["{$barbershopId} {$table}"] = md5((string) json_encode(DB::table($table)->orderBy('id')->get()));
             }
         }
@@ -271,7 +299,7 @@ trait BuildsAccessScenario
         return match (true) {
             str_starts_with($key, 'PATCH ') && str_ends_with($key, '/reservas/{reserva}') => ['inicio' => '2030-03-05T14:00:00-06:00'],
             str_ends_with($key, '/reservas/{reserva}/cierre') => ['estado' => 'atendida'],
-            str_ends_with($key, '/reservas/{reserva}/pagos') => ['metodo' => 'tarjeta', 'token' => 'pm_test_1'],
+            str_ends_with($key, '/reservas/{reserva}/pagos'), str_ends_with($key, '/administracion/alquiler/pagos') => ['metodo' => 'tarjeta', 'token' => 'pm_test_1'],
             str_ends_with($key, '/administracion/ingresos') => ['desde' => '2030-03-01', 'hasta' => '2030-03-31'],
             default => [],
         };

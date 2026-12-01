@@ -277,6 +277,16 @@ La programación diaria (00:05, hora de Costa Rica) está declarada en `RentInst
 - **Programación.** 00:10 de Costa Rica, cinco minutos después de la generación de cuotas (00:05), en `RentInstallmentsServiceProvider`. En producción solo corre cuando exista el planificador (#117).
 - **Registro técnico sin sesión.** `audit_log.actor_user_id` admite nulos desde este issue: la entrada del bloqueo y la del desbloqueo llevan al sistema como autor (ver `audit_log` en [data-model.md](data-model.md)).
 
+### Procesos sin sesión: el aviso del pago del alquiler (#307)
+
+El aviso de la pasarela de un pago de alquiler llega por las mismas direcciones de los avisos (`/pagos/avisos/onvo` y `/pagos/avisos/paypal`), sin sesión ni barbería, y se resuelve con **el mismo mecanismo de los avisos de pagos** (ver arriba), sin tercer rol y sin tocar ninguna política:
+
+1. **Encontrar el pago.** `ProcessGatewayNotice` busca primero en `payments` con `locate_payment_of_notice`; si no hay, `ProcessRentGatewayNotice` busca en `rent_payments` con `locate_rent_payment_of_notice(proveedor, referencia)`, que sigue la misma receta (solo lectura, `SECURITY DEFINER`, `search_path = pg_catalog, public` fijo, fija cada barbería con `set_config(..., true)` y la restaura, responde solo `(barbershop_id, rent_payment_id)`, `EXECUTE` solo para el rol de la aplicación). La referencia de un cobro la da la pasarela y es única, así que el aviso de un cobro de alquiler y el de una reserva nunca se confunden: cada uno solo aparece en su tabla.
+2. **Fijar la barbería.** El mismo `RequestBarbershopScope`: una transacción con la barbería encontrada, bajo las políticas de siempre.
+3. **Candados.** Se bloquea la fila del pago de alquiler, se registra el evento en `webhook_events` (la llave `(gateway, event_id)` convierte la repetición en una operación sin efecto; su `payment_id` guarda aquí el identificador del pago de alquiler) y, si la pasarela confirma el pago, `SettleRentInstallments` toma el candado de la fila de `barbershops` (`SELECT ... FOR UPDATE`, **el mismo que toma la tarea diaria de bloqueo**), marca las cuotas pagadas y llama a `UnblockBarbershopWithoutPendingRent`, que vuelve a contar los meses pendientes con el candado tomado. Todo en una sola transacción: o quedan pagadas las cuotas y desbloqueada la barbería, o ninguna de las dos cosas. Si la tarea de bloqueo gana el candado, el aviso espera, ve la barbería bloqueada y la desbloquea; si el aviso gana, la tarea cuenta 0 meses pendientes y no bloquea. `RentPaymentVersusBlockRaceTest` lo prueba con procesos y conexiones paralelas reales.
+
+`tests/Feature/Payments/Rent/RentPaymentsSchemaTest.php` prueba las tablas y la función.
+
 ### Lecturas del operador de plataforma: las barberías y su alquiler (#302)
 
 El operador no tiene barbería en contexto, pero RF-56 le pide ver todas las barberías, su dueño y sus meses pendientes. `barbershops`, `users` y `memberships` no tienen política de fila; `rent_installments` sí, forzada incluso para su dueño, y el rol de la aplicación no tiene `BYPASSRLS`. **No se cambió ninguna política ni se creó un rol**: se agregaron dos funciones de solo lectura (decisión en [ADR 0018](adr/0018-operator-reads-barbershops-through-read-only-functions.md)), con la migración `create_platform_read_functions`:

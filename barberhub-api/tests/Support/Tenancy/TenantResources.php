@@ -164,8 +164,9 @@ final class TenantResources
                 'api/v1/barberias/{barberia}/clientes-asistidos',
                 [TenantResource::LIST],
             ),
-            // The monthly rent installments (#295). They have no route yet (the owner's payment and the operator's listing come later), so the
-            // isolation test only checks that the database hides them. Each row takes the next day, because a barbershop has one installment per due date.
+            // The monthly rent installments (#295). The owner reads them in the window of the rent (#307), a route that is not a collection of
+            // rows, and pays them under it, so the isolation test only checks that the database hides them; the routes are the ones it owns.
+            // Each row takes the next day, because a barbershop has one installment per due date.
             new TenantResource(
                 'rent_installments',
                 function (string $barbershopId): string {
@@ -180,7 +181,47 @@ final class TenantResources
 
                     return $id;
                 },
-                'api/v1/barberias/{barberia}/administracion/cuotas',
+                'api/v1/barberias/{barberia}/administracion/alquiler',
+                [],
+            ),
+            // The payment of the rent (#307, RF-59) is read at alquiler/pagos/{id}; the owner of Pura Navaja tries it against Fade Lab. The row has no
+            // charge in the provider, so reading it asks nobody. Paying is the POST of the same path, which only the owner reaches and which needs a
+            // gateway, so it is proved in PayRentTest. The installments it settles are served inside the payment, so the audit only proves that the
+            // database hides them.
+            new TenantResource(
+                'rent_payments',
+                function (string $barbershopId): string {
+                    $id = (string) Str::uuid7();
+                    DB::table('rent_payments')->insert([
+                        'id' => $id,
+                        'barbershop_id' => $barbershopId,
+                        'provider' => 'onvo',
+                        'method' => 'card',
+                        'status' => 'rejected',
+                        'amount' => 25000,
+                        'failure_reason' => 'Declined',
+                        'created_by_user_id' => (string) Str::uuid7(),
+                    ]);
+
+                    return $id;
+                },
+                'api/v1/barberias/{barberia}/administracion/alquiler/pagos',
+                [TenantResource::SHOW],
+            ),
+            new TenantResource(
+                'rent_payment_installments',
+                function (string $barbershopId): string {
+                    static $day = 1;
+                    $installment = (string) Str::uuid7();
+                    $payment = (string) Str::uuid7();
+                    $id = (string) Str::uuid7();
+                    DB::table('rent_installments')->insert(['id' => $installment, 'barbershop_id' => $barbershopId, 'amount' => 25000, 'due_on' => sprintf('2031-01-%02d', $day++)]);
+                    DB::table('rent_payments')->insert(['id' => $payment, 'barbershop_id' => $barbershopId, 'provider' => 'onvo', 'method' => 'card', 'status' => 'pending', 'amount' => 25000, 'created_by_user_id' => (string) Str::uuid7()]);
+                    DB::table('rent_payment_installments')->insert(['id' => $id, 'rent_payment_id' => $payment, 'rent_installment_id' => $installment, 'barbershop_id' => $barbershopId]);
+
+                    return $id;
+                },
+                'api/v1/barberias/{barberia}/administracion/alquiler/pagos',
                 [],
             ),
             // The collaborators the owner administers (#48). A profile belongs to an account, so each row brings its own.

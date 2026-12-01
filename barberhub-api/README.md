@@ -106,6 +106,7 @@ Se definen en `.env`, copia de `.env.example`. El `.env` no se versiona y nunca 
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Correo (opcionales y comentadas en `.env.example`): ninguna función envía correo todavía; con `log` el mensaje se escribe en el registro. | `log`, `127.0.0.1`, `2525` | No |
 | `MAIL_PASSWORD` | Contraseña del servidor de correo, cuando se elija uno. | _(vacía)_ | **Sí** |
 | `PAYMENTS_DEFAULT_GATEWAY` | Pasarela por defecto para barberías que no eligieron una: `onvo` o `paypal` (PA-02). | `onvo` | No |
+| `RENT_PAYMENT_GATEWAY` | Pasarela con que la plataforma cobra el alquiler mensual (RF-59): `onvo` o `paypal`. Una para toda la plataforma, distinta de la de cada barbería; usa las mismas credenciales de prueba `ONVO_*` y `PAYPAL_*` (PA-09), así que no hay secretos nuevos. | `onvo` | No |
 | `ONVO_SECRET_KEY` | Llave secreta de pruebas de ONVO Pay (RF-20); una llave `onvo_live_…` se rechaza. | `onvo_test_secret_key_…` | **Sí** |
 | `ONVO_WEBHOOK_SECRET` | Secreto de firma del *webhook* de ONVO. Sin él, los avisos se rechazan con 503. | `whsec_…` | **Sí** |
 | `ONVO_BASE_URL`, `ONVO_RETURN_URL`, `ONVO_SINPE_DESTINATION` | URL base de la API de ONVO (por defecto `https://api.onvopay.com/v1`), dirección de retorno tras 3DS y número SINPE Móvil de destino (por defecto `+506 70196686`). | `https://api.onvopay.com/v1` | No |

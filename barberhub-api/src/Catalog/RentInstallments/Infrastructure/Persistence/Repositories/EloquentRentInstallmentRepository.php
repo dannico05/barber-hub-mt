@@ -6,6 +6,7 @@ namespace Src\Catalog\RentInstallments\Infrastructure\Persistence\Repositories;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Src\Catalog\RentInstallments\Domain\Contracts\RentInstallmentRepository;
 use Src\Catalog\RentInstallments\Domain\Entities\RentInstallment;
@@ -47,12 +48,41 @@ final readonly class EloquentRentInstallmentRepository implements RentInstallmen
     /** The unpaid installments of the barbershop, oldest first. */
     public function unpaidOf(BarbershopId $barbershopId): array
     {
-        $models = RentInstallmentModel::query()
+        return $this->toDomain(RentInstallmentModel::query()
             ->where('barbershop_id', $barbershopId->value)
             ->where('status', InstallmentStatus::Pending->value)
             ->orderBy('due_on')
-            ->get();
+            ->get());
+    }
 
+    /** Every installment of the barbershop, the latest first. */
+    public function allOf(BarbershopId $barbershopId): array
+    {
+        return $this->toDomain(RentInstallmentModel::query()->where('barbershop_id', $barbershopId->value)->orderByDesc('due_on')->get());
+    }
+
+    /** One UPDATE restricted to the unpaid installments of the barbershop among the identifiers. */
+    public function markPaid(BarbershopId $barbershopId, array $ids, DateTimeImmutable $at): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
+
+        return RentInstallmentModel::query()
+            ->where('barbershop_id', $barbershopId->value)
+            ->where('status', InstallmentStatus::Pending->value)
+            ->whereIn('id', array_map(static fn (RentInstallmentId $id): string => $id->value, $ids))
+            ->update(['status' => InstallmentStatus::Paid->value, 'updated_at' => $at->format('Y-m-d H:i:s.uP')]);
+    }
+
+    /**
+     * Rebuild the installments from their stored state.
+     *
+     * @param  Collection<int, RentInstallmentModel>  $models
+     * @return list<RentInstallment>
+     */
+    private function toDomain(Collection $models): array
+    {
         return array_values($models->map(fn (RentInstallmentModel $model): RentInstallment => RentInstallment::reconstitute(
             new RentInstallmentId($model->id),
             new BarbershopId($model->barbershop_id),

@@ -11,6 +11,7 @@ require base_path('src/Catalog/Closures/Infrastructure/Http/routes.php');
 require base_path('src/Catalog/Collaborators/Infrastructure/Http/routes.php');
 require base_path('src/Catalog/Absences/Infrastructure/Http/routes.php');
 require base_path('src/Catalog/Invitations/Infrastructure/Http/routes.php');
+require base_path('src/Catalog/RentInstallments/Infrastructure/Http/routes.php');
 require base_path('src/Availability/Slots/Infrastructure/Http/routes.php');
 require base_path('src/Reservations/AssistedClients/Infrastructure/Http/routes.php');
 require base_path('src/Reservations/Reservations/Infrastructure/Http/routes.php');
