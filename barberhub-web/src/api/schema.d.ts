@@ -45,6 +45,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/barberias/{barberia}/administracion/alquiler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar el alquiler de la barbería
+         * @description Solo el dueño de la barbería (RF-59, PL-06), también con la barbería bloqueada: es la única ventana que el bloqueo le deja abierta (PL-08). Trae `meses_pendientes` (las cuotas vencidas sin pagar, contadas; una que vence hoy, en hora de Costa Rica, todavía no cuenta), `monto_pendiente` (colones que liquida un pago ahora: la suma de esas cuotas, con el IVA de 13 % incluido), `puede_pagar` (verdadero solo si hay meses pendientes) y `cuotas`, todas, la de vencimiento más reciente primero, con `vence`, `monto` y `estado` (`pendiente` o `pagada`). Una barbería sin pendientes responde 200 con `meses_pendientes` en 0 y `puede_pagar` en falso. Un colaborador o un cliente recibe 403 `prohibido` (409 `barberia-bloqueada` si la barbería está bloqueada); quien no tiene rol en la barbería, incluido el operador de plataforma, 404 `no-encontrado`. Nunca trae el medio de pago.
+         */
+        get: operations["catalog.rent.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/barberias/{barberia}/administracion/alquiler/pagos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pagar el alquiler
+         * @description Solo el dueño (RF-59, PL-06), también con la barbería bloqueada. Crea un solo cobro en la pasarela activa de la plataforma (una configuración de la plataforma, no la que la barbería eligió para sus reservas) por **todos** los meses pendientes: la suma de las cuotas vencidas sin pagar; una cuota que vence más adelante no se cobra. Con `metodo` `tarjeta` o `sinpe_movil`, el cuerpo lleva solo los campos que esa pasarela exige para el medio (`token`, o `telefono`, `identificacion` y `tipo_identificacion`); el número de la tarjeta nunca llega a este servidor y el monto, las cuotas y la barbería nunca vienen del cuerpo. Responde 201 con el pago; `accion_siguiente` dice qué hace el dueño (ir a una página o transferir por SINPE Móvil el monto exacto). Este cobro no paga las cuotas ni desbloquea la barbería: eso lo hace solo el aviso verificado e idempotente de la pasarela (PA-03, RF-22); la redirección del navegador no cambia nada. El cliente consulta el estado con `GET /barberias/{barberia}/administracion/alquiler/pagos/{pago_alquiler}` hasta que el pago queda `aprobado`. Si la barbería ya tiene un pago de alquiler `pendiente` de hace menos de 30 minutos, devuelve ese pago con 200 y no cobra otra vez; uno más antiguo (la persona cerró la página de la pasarela sin pagar) pasa a `vencido` y se crea uno nuevo con 201, así que el dueño de una barbería bloqueada nunca queda atrapado. Si la aprobación de un pago vencido llega tarde, igual liquida las cuotas que sigan pendientes. Un pago `rechazado` trae el `motivo`, deja las cuotas pendientes y se puede reintentar. Sin meses pendientes responde 409 `conflicto`. Si la pasarela no responde o rechaza nuestras credenciales responde 503 `servicio-no-disponible` (si no llegó a crear el cobro el pago queda `fallido`; si falló al confirmarlo queda `pendiente` y no se vuelve a cobrar solo); si no acepta los datos, 422 `datos-invalidos`. Un método que la pasarela de la plataforma no admite responde 422 `datos-invalidos` en `metodo`. Todo cobro corre en el modo de pruebas de la pasarela (PA-09). Un colaborador o un cliente recibe 403 `prohibido` (409 `barberia-bloqueada` si la barbería está bloqueada); quien no tiene rol en la barbería, incluido el operador de plataforma, 404 `no-encontrado`.
+         */
+        post: operations["payments.rent.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/barberias/{barberia}/administracion/alquiler/pagos/{pago_alquiler}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar un pago de alquiler
+         * @description Solo el dueño (RF-59). Devuelve el pago de alquiler tal como está guardado y no consulta a la pasarela ni cambia nada: solo el aviso verificado de la pasarela lo aprueba, paga las cuotas y desbloquea la barbería, así que el cliente espera aquí la confirmación y no la da por hecha (PA-03). Un pago `pendiente` sigue esperando el aviso; `aprobado` quiere decir que las cuotas ya están pagadas y la barbería desbloqueada; `rechazado` y `fallido` dejan las cuotas pendientes y permiten pagar de nuevo; `vencido` es un pago pendiente que pasó de 30 minutos y fue reemplazado por uno nuevo. Un pago inexistente o de otra barbería responde 404 `no-encontrado`. Un colaborador o un cliente recibe 403 `prohibido` (409 `barberia-bloqueada` si la barbería está bloqueada).
+         */
+        get: operations["payments.rent.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/archivos/barbershops/{barberia}/{carpeta}/{archivo}": {
         parameters: {
             query?: never;
@@ -1561,6 +1621,17 @@ export interface components {
             /** @description `false` inactiva el servicio y `true` lo vuelve a activar; un servicio nunca se borra. */
             activo?: boolean;
         };
+        /** AlquilerDeLaBarberia */
+        AlquilerDeLaBarberia: {
+            /** @description Cuotas vencidas sin pagar; las que vencen más adelante no cuentan todavía. */
+            meses_pendientes: number;
+            /** @description Colones que liquida un pago ahora: la suma de las cuotas vencidas sin pagar. */
+            monto_pendiente: number;
+            /** @description Verdadero solo si hay meses pendientes: sin ellos no hay nada que pagar. */
+            puede_pagar: boolean;
+            /** @description Todas las cuotas, la de vencimiento más reciente primero. */
+            cuotas: unknown[];
+        };
         /** AnotarseEnFila */
         AnotarseEnFila: {
             /**
@@ -2171,6 +2242,25 @@ export interface components {
             /** @description Identificador de la reserva que se creó al aceptar, o nulo si todavía no se aceptó. Si está `temporal`, se paga con `POST /reservas/{reserva}/pagos` antes de `vence_en`. */
             reserva: string | null;
         };
+        /** PagarAlquiler */
+        PagarAlquiler: {
+            /**
+             * @description Medio de pago: `tarjeta` o `sinpe_movil`.
+             * @enum {string}
+             */
+            metodo: "tarjeta" | "sinpe_movil";
+            /** @description Obligatorio según la pasarela configurada para la barbería: identificador del método de pago que el navegador creó con la llave pública de la pasarela. Nunca el número de la tarjeta. */
+            token?: string | null;
+            /** @description Obligatorio según la pasarela configurada para la barbería: teléfono desde el que se hace la transferencia, por ejemplo `+50688888888`. */
+            telefono?: string | null;
+            /** @description Obligatorio según la pasarela configurada para la barbería: identificación de la persona, con los guiones de su tipo, por ejemplo `01-1393-1919`. */
+            identificacion?: string | null;
+            /**
+             * @description Obligatorio según la pasarela configurada para la barbería: tipo de identificación, como `"0"` o `0`: `0` nacional, `1` residente, `2` entidad estatal, `3` jurídica, `4` institución autónoma, `5` diplomático o `9` extranjero.
+             * @enum {string|null}
+             */
+            tipo_identificacion?: "0" | "1" | "2" | "3" | "4" | "5" | "9" | null;
+        };
         /** PagarReserva */
         PagarReserva: {
             /**
@@ -2211,6 +2301,34 @@ export interface components {
             /** @description Verdadero si el pago se aprobó cuando la reserva ya no se podía confirmar (o el bono no se pudo activar) y hay que devolverlo (PA-07). */
             devolucion_pendiente: boolean;
             /** @description Solo al crear el pago: `redireccion` con la `url` a la que va el cliente a pagar o a verificar su tarjeta, o `instrucciones` con el `numero_destino` y el `monto` exacto de la transferencia SINPE Móvil. */
+            accion_siguiente: null | {
+                /** @constant */
+                tipo: "redireccion";
+                url: string;
+            } | {
+                /** @constant */
+                tipo: "instrucciones";
+                numero_destino: string;
+                monto: number | null;
+            };
+        };
+        /** PagoDeAlquiler */
+        PagoDeAlquiler: {
+            id: string;
+            /** @description Estado del pago: `pendiente`, `aprobado`, `rechazado`, `fallido` o `vencido` (siguió pendiente más de 30 minutos y se creó otro; si su aprobación llega tarde, igual paga las cuotas que sigan pendientes). Las cuotas se pagan y la barbería se desbloquea solo cuando queda `aprobado`, por el aviso verificado de la pasarela. */
+            estado: string;
+            /** @description Medio de pago: `tarjeta` o `sinpe_movil`. */
+            metodo: string;
+            /** @description Colones cobrados: la suma de las cuotas vencidas que liquida. */
+            monto: number;
+            /** @description Cuotas (meses) que liquida este pago, fijadas al crearlo. */
+            meses: number;
+            /**
+             * @description Motivo del rechazo o del fallo, siempre en español y con lo que el dueño puede hacer; nulo en los demás estados.
+             * @example El banco rechazó el pago. Pruebe con otra tarjeta o con otro método.
+             */
+            motivo: string | null;
+            /** @description Solo al crear el pago: `redireccion` con la `url` a la que va el dueño a pagar o a verificar su tarjeta, o `instrucciones` con el `numero_destino` y el `monto` exacto de la transferencia SINPE Móvil. */
             accion_siguiente: null | {
                 /** @constant */
                 tipo: "redireccion";
@@ -2851,6 +2969,104 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["InvalidData"];
+        };
+    };
+    "catalog.rent.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                barberia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AlquilerDeLaBarberia` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AlquilerDeLaBarberia"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
+        };
+    };
+    "payments.rent.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                barberia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagarAlquiler"];
+            };
+        };
+        responses: {
+            /** @description El pago pendiente que ya existía, sin cobrar otra vez. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PagoDeAlquiler"];
+                    };
+                };
+            };
+            /** @description El pago creado: su estado y lo que la persona hace para pagar (`accion_siguiente`). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PagoDeAlquiler"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
+            422: components["responses"]["InvalidData"];
+        };
+    };
+    "payments.rent.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                barberia: string;
+                pago_alquiler: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PagoDeAlquiler` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PagoDeAlquiler"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BarbershopBlocked"];
         };
     };
     "shared.files.show": {
