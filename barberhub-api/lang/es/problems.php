@@ -52,6 +52,10 @@ return [
         'title' => 'Oferta vencida',
         'detail' => 'La oferta caducó antes de recibir su respuesta.',
     ],
+    'barberia-bloqueada' => [
+        'title' => 'Barbería no disponible',
+        'detail' => 'Esta barbería no está disponible en este momento.',
+    ],
     'contrasena-temporal' => [
         'title' => 'Contraseña temporal',
         'detail' => 'Debe cambiar su contraseña temporal antes de usar el resto de la aplicación.',
