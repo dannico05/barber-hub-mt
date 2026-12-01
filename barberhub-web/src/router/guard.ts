@@ -3,6 +3,7 @@ import type { RouteLocationNormalized, RouteLocationRaw, Router } from 'vue-rout
 import { useAccountStore } from '@/stores/account'
 import { useActiveShopStore } from '@/stores/activeShop'
 import { useSessionStore } from '@/stores/session'
+import { blockedHomeOf } from './blocked'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -27,6 +28,16 @@ declare module 'vue-router' {
      * operator finds the frame answering «acceso denegado» (the API answers 403 `prohibido`), never the operator's links.
      */
     platform?: boolean
+    /**
+     * A screen a blocked shop leaves open to its staff (RF-59, PL-08): the owner's «Alquiler» and the collaborator's notice.
+     * Any other screen of a blocked shop leads to one of them.
+     */
+    blockedOk?: boolean
+    /**
+     * A screen of the customer that a blocked shop leaves open (PL-08, PL-09): their own reservations, lines and vouchers.
+     * It goes on, in blocked mode, instead of leading to the screen that says the shop is not available.
+     */
+    blockedMode?: 'customer-own'
   }
 }
 
@@ -123,6 +134,18 @@ async function check(to: RouteLocationNormalized): Promise<RouteLocationRaw | tr
       shops.select(requested)
     }
     if (shops.active === null) return { path: '/negocios' }
+    // A blocked shop (RF-59, PL-08): the owner reaches only «Alquiler», the collaborator only the notice, and every
+    // other screen of the shop leads to theirs. The notice is not for the owner, and it is not for a shop that works.
+    const active = shops.active
+    if (
+      active.blocked &&
+      (to.meta.blockedOk !== true || (to.name === 'staff-blocked' && active.role === 'dueno'))
+    ) {
+      return blockedHomeOf(active)
+    }
+    if (!active.blocked && to.name === 'staff-blocked') {
+      return { name: 'staff-agenda', params: { barberia: active.id } }
+    }
     if (to.meta.requiresOwner && shops.active.role !== 'dueno') {
       return { name: 'staff-agenda', params: { barberia: shops.active.id } }
     }

@@ -4,6 +4,7 @@ import type { Router } from 'vue-router'
 
 import { api, setTemporaryPasswordHandler, setTokenProvider, setUnauthorizedHandler } from '@/api'
 import { useAccountStore } from '@/stores/account'
+import { connectBlockedShops } from '@/router/blocked'
 import { pendingNavigation } from '@/router/guard'
 import { useActiveShopStore } from '@/stores/activeShop'
 
@@ -156,6 +157,8 @@ export function connectSession(router: Router): void {
       query: { redirect: target?.fullPath ?? current.fullPath },
     })
   })
+  // A 409 `barberia-bloqueada` (RF-59): each role goes to the screen that explains the block.
+  connectBlockedShops(router)
   // A 403 `contrasena-temporal` (UP-04): the only thing left to do is the mandatory change.
   setTemporaryPasswordHandler(() => {
     useAccountStore().markTemporary()
