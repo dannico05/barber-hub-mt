@@ -156,6 +156,11 @@ final class AccessMatrix
             "GET {$base}/pagos/{pago}" => RouteRule::owned(['owner', 'customer'], self::OWNER_OR_CUSTOMER_OWN, 'El cliente lee los pagos de sus reservas y de sus bonos; el dueño, cualquiera de su barbería; el colaborador no (CO-04).')->whenBlocked(BlockedAccess::CustomerOwn),
             "POST {$base}/pagos/{pago}/reembolsos" => RouteRule::role(['owner'], self::OWNER_ONLY, 'Solo el dueño devuelve dinero (PA-08). El pago de un bono no se reembolsa (BO-07).')->whenBlocked(BlockedAccess::Closed),
 
+            // The rent (RF-59, PL-06): only the owner, and also while the barbershop is blocked, which is what the block leaves open (PL-08).
+            "GET {$base}/administracion/alquiler" => $admin('Alquiler de la barbería: cuotas y meses pendientes; solo su dueño, también con la barbería bloqueada (RF-59, PL-06, PL-08). El operador no entra: ve el estado del alquiler por la ruta de la plataforma, sin medio de pago.')->whenBlocked(BlockedAccess::OwnerRent),
+            "POST {$base}/administracion/alquiler/pagos" => $admin('Pagar el alquiler: solo el dueño de la barbería, por la pasarela de la plataforma (RF-59, PL-06); colaborador y cliente reciben 403, y 409 `barberia-bloqueada` si está bloqueada. El pago pendiente que ya exista se devuelve sin cobrar otra vez.')->whenBlocked(BlockedAccess::OwnerRent),
+            "GET {$base}/administracion/alquiler/pagos/{pago_alquiler}" => $admin('Estado de un pago de alquiler: solo el dueño de la barbería y solo de la suya (RF-59); no consulta a la pasarela. Uno de otra barbería responde 404.')->whenBlocked(BlockedAccess::OwnerRent),
+
             // Administration of the barbershop: only its owner.
             "GET {$base}/administracion/cobro" => $admin('Política de cobro: solo el dueño (UP-03).')->whenBlocked(BlockedAccess::Closed),
             "PATCH {$base}/administracion/cobro" => $admin('Política de cobro: solo el dueño (UP-03).')->whenBlocked(BlockedAccess::Closed),
