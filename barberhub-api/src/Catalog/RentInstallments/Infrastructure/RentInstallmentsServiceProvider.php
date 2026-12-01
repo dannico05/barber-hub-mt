@@ -10,11 +10,13 @@ use Src\Catalog\RentInstallments\Application\Contracts\BarbershopBlockState;
 use Src\Catalog\RentInstallments\Application\Contracts\BarbershopScope;
 use Src\Catalog\RentInstallments\Application\Contracts\PlatformRentReader;
 use Src\Catalog\RentInstallments\Application\Contracts\RegisteredBarbershops;
+use Src\Catalog\RentInstallments\Application\Contracts\RentPaymentChannel;
 use Src\Catalog\RentInstallments\Domain\Contracts\RentAmount;
 use Src\Catalog\RentInstallments\Domain\Contracts\RentInstallmentRepository;
 use Src\Catalog\RentInstallments\Domain\Services\RentCalendar;
 use Src\Catalog\RentInstallments\Infrastructure\Console\BlockOverdueBarbershopsCommand;
 use Src\Catalog\RentInstallments\Infrastructure\Console\GenerateRentInstallmentsCommand;
+use Src\Catalog\RentInstallments\Infrastructure\Payments\PaymentsRentPaymentChannel;
 use Src\Catalog\RentInstallments\Infrastructure\Persistence\Queries\DatabaseBarbershopBlockState;
 use Src\Catalog\RentInstallments\Infrastructure\Persistence\Queries\DatabasePlatformRentReader;
 use Src\Catalog\RentInstallments\Infrastructure\Persistence\Queries\DatabaseRegisteredBarbershops;
@@ -35,6 +37,7 @@ final class RentInstallmentsServiceProvider extends ServiceProvider
         BarbershopScope::class => ProcessBarbershopScope::class,
         BarbershopBlockState::class => DatabaseBarbershopBlockState::class,
         PlatformRentReader::class => DatabasePlatformRentReader::class,
+        RentPaymentChannel::class => PaymentsRentPaymentChannel::class,
     ];
 
     /** Bind the rent in force to the configured amount. */
