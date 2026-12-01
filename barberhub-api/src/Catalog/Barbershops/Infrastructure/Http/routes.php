@@ -36,7 +36,7 @@ Route::get('mis-barberias', [MyBarbershopController::class, 'index'])
 
 // Administration: only the owner of the barbershop. There is no public route.
 Route::prefix('barberias/{barberia}/administracion/cobro')
-    ->middleware(['auth:sanctum', 'barbershop', 'role:owner'])
+    ->middleware(['auth:sanctum', 'barbershop:member,closed', 'role:owner'])
     ->name('catalog.barbershops.payment-policy.')
     ->controller(PaymentPolicyController::class)
     ->whereUuid('barberia')
@@ -47,7 +47,7 @@ Route::prefix('barberias/{barberia}/administracion/cobro')
 
 // The switches of the vouchers and of the waitlist (RF-09): only its owner.
 Route::prefix('barberias/{barberia}/administracion/funciones')
-    ->middleware(['auth:sanctum', 'barbershop', 'role:owner'])
+    ->middleware(['auth:sanctum', 'barbershop:member,closed', 'role:owner'])
     ->name('catalog.barbershops.features.')
     ->controller(BarbershopFeaturesController::class)
     ->whereUuid('barberia')
@@ -58,7 +58,7 @@ Route::prefix('barberias/{barberia}/administracion/funciones')
 
 // The data of the barbershop (name, city, phone, address, contact email and social links): only its owner.
 Route::prefix('barberias/{barberia}/administracion/negocio')
-    ->middleware(['auth:sanctum', 'barbershop', 'role:owner'])
+    ->middleware(['auth:sanctum', 'barbershop:member,closed', 'role:owner'])
     ->name('catalog.barbershops.details.')
     ->controller(BarbershopDetailsController::class)
     ->whereUuid('barberia')
@@ -69,7 +69,7 @@ Route::prefix('barberias/{barberia}/administracion/negocio')
 
 // The logo and the banner (RF-46): only the owner. A multipart upload goes by POST and replaces the image that was there.
 Route::prefix('barberias/{barberia}/administracion/imagenes')
-    ->middleware(['auth:sanctum', 'barbershop', 'role:owner'])
+    ->middleware(['auth:sanctum', 'barbershop:member,closed', 'role:owner'])
     ->name('catalog.barbershops.images.')
     ->controller(BarbershopImageController::class)
     ->whereUuid('barberia')

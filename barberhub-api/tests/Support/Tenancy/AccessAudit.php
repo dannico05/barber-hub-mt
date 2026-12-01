@@ -78,6 +78,10 @@ final class AccessAudit
                 $violations[] = "{$key}: is public without a reason";
             }
 
+            if ($rule->scoped) {
+                $violations = [...$violations, ...self::blockedViolations($key, $scopeArguments[1] ?? null, $rule)];
+            }
+
             return $violations;
         }
 
@@ -154,7 +158,30 @@ final class AccessAudit
             $violations[] = "{$key}: is declared owned without saying which resource belongs to whom";
         }
 
-        return $violations;
+        return [...$violations, ...self::blockedViolations($key, $scopeArguments[1] ?? null, $rule)];
+    }
+
+    /**
+     * Every route of a barbershop declares what it lets through while the barbershop is blocked (RF-59): the rule says it and the middleware of the
+     * route repeats it as its second argument, so a route cannot be added, or its declaration changed, without the matrix and the route agreeing.
+     *
+     * @return list<string>
+     */
+    private static function blockedViolations(string $key, ?string $routeDeclares, RouteRule $rule): array
+    {
+        if ($rule->blocked === null) {
+            return ["{$key}: does not declare what it lets through while its barbershop is blocked (whenBlocked)"];
+        }
+
+        if ($routeDeclares === null) {
+            return ["{$key}: its barbershop middleware does not say what it lets through while the barbershop is blocked (expected {$rule->blocked->value})"];
+        }
+
+        if ($routeDeclares !== $rule->blocked->value) {
+            return ["{$key}: lets through [{$routeDeclares}] while its barbershop is blocked but its rule declares [{$rule->blocked->value}]"];
+        }
+
+        return [];
     }
 
     /**
