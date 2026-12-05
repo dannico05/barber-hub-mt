@@ -335,6 +335,8 @@ final class ManageCollaboratorsTest extends TestCase
 
         $this->scopeQueriesTo($this->puraNavaja);
         $this->app->instance(BarbershopContext::class, new FixedBarbershopContext(new BarbershopId($this->puraNavaja)));
+        // The collaborator repository is scoped and keeps the context of the earlier requests; build it again with the new one.
+        $this->app->forgetScopedInstances();
         $offering = $this->app->make(ListCollaboratorsOfferingService::class);
 
         $this->assertSame([$ana], array_map(fn ($collaborator): string => $collaborator->id->value, $offering->execute($this->kidsHaircut)));
