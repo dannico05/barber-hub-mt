@@ -5,6 +5,7 @@ import App from '@/App.vue'
 import ClientNavbar from '@/components/ClientNavbar.vue'
 import StaffNavbar from '@/components/StaffNavbar.vue'
 import AccountView from '@/views/AccountView.vue'
+import { SESSION_STORAGE_KEY } from '@/stores/session'
 import { accountHandler, signIn } from '../helpers/account'
 import { mountView } from '../helpers/mountView'
 import { OPERATOR, platformApi, signInOperator } from '../helpers/platform'
@@ -54,6 +55,29 @@ describe('the frame of the platform operator (lámina 46)', () => {
     expect(wrapper.text()).toContain('Sesión iniciada')
     expect(wrapper.text()).toContain('Cerrar sesión')
     expect(wrapper.findAll('a').some((link) => link.text() === 'Mi cuenta')).toBe(true)
+  })
+
+  it('«Cerrar sesión» revokes the token, clears the session and ends at the sign-in page', async () => {
+    signInOperator()
+    const { calls } = platformApi({
+      override: (request) =>
+        request.method === 'DELETE' ? new Response(null, { status: 204 }) : undefined,
+    })
+    const { wrapper, router } = await mountView(App, '/plataforma/barberias', [], {
+      operator: true,
+    })
+    await flushPromises()
+    await wrapper.findAll('button[aria-expanded]')[0]!.trigger('click')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Cerrar sesión')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(calls).toContain('DELETE /api/v1/tokens/actual')
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/ingresar'))
   })
 
   it('a person who is not an operator reads «acceso denegado» and none of the operator links', async () => {
