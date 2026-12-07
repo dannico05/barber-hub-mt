@@ -2,8 +2,6 @@
 
 BarberHub usa PostgreSQL 18 como único motor, en desarrollo, en pruebas y en producción. Este documento fija cómo se conecta la aplicación y cómo se crean y versionan los objetos de la base.
 
-> **Estado:** documento inicial (issue #26). Los roles, las bases, la migración de permisos y las pruebas de convenciones ya existen (#17 y #18). Lo marcado "(previsto, #N)" lo crea su issue y entonces se actualiza este archivo. Los nombres de políticas y tipos siguen la convención del proyecto de referencia.
-
 ## Versión
 
 La versión mínima es PostgreSQL 18. Una prueba falla si el servidor es anterior, porque el proyecto usa funciones que no existen antes de esa versión, como `uuidv7()`.
