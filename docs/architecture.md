@@ -2,7 +2,7 @@
 
 `barberhub-api` combina arquitectura hexagonal (puertos y adaptadores) con diseño guiado por el dominio. El objetivo es que las reglas del negocio se puedan leer, probar y cambiar sin depender de Laravel.
 
-> **Estado:** documento inicial (issue #21). El mapa de contextos se incorpora en los issues #21 y #23. El mapa de contextos está en context-map.md.
+> Los contextos y sus módulos están en [context-map.md](context-map.md).
 
 ## Estructura
 
@@ -92,12 +92,12 @@ El dominio de un módulo solo puede depender de su propio módulo, del `Shared` 
 
 ### Colaboración entre contextos
 
-Un ejemplo previsto: `Reservations` necesita saber si un espacio está disponible, pero la regla pertenece al contexto `Availability`. `Reservations` no importa ese dominio: declara el puerto `SlotAvailability` en su propia capa `Application/Contracts` y lo implementa con un adaptador de infraestructura que invoca el caso de uso de `Availability/Slots`.
+Un ejemplo: `Reservations` necesita saber si un espacio está disponible, pero la regla pertenece al contexto `Availability`. `Reservations` no importa ese dominio: declara el puerto `FreeSlots` en su propia capa `Application/Contracts` y lo implementa `AvailabilityFreeSlots`, un adaptador de `Reservations/Infrastructure/Availability` que invoca los casos de uso `ListAvailableSlots` y `ListAlternativeSlots` de `Availability/Slots`.
 
 ```
-CreateReservation ──▶ SlotAvailability (puerto de Reservations)
-                              ▲
-        AvailabilitySlotAvailability (adaptador) ──▶ caso de uso de Availability/Slots
+CreateReservation ──▶ FreeSlots (puerto de Reservations)
+                          ▲
+        AvailabilityFreeSlots (adaptador) ──▶ casos de uso de Availability/Slots
 ```
 
 Cuando un hecho debe provocar efectos en otros contextos, el emisor publica un evento de dominio y cada receptor lo atiende en un listener de su propia infraestructura:
@@ -836,7 +836,7 @@ RNF-15: un panel muestra errores, tiempos de respuesta, estado de las colas y ta
 | Una reserva tiene un solo pago pendiente o aprobado | Índice único parcial `payments_one_active_per_reservation_idx` sobre `(barbershop_id, reservation_id)` donde `status` es `pending` o `approved` (#129); `EloquentPaymentRepository` lo traduce a `ActivePaymentExistsException`. Es la idempotencia del botón de pagar |
 | Un evento de la pasarela se procesa una sola vez | Llave única `(gateway, event_id)` en `webhook_events`, escrita en la misma transacción que el efecto del aviso, con el pago y la reserva bloqueados (#65) (PA-05) |
 | Una reserva que entra a la vez que se guarda un bloqueo no queda dentro de él | `RegisterAbsence` toma el bloqueo de la fila del colaborador (`LockCollaboratorAndCheckActive`, el mismo `SELECT ... FOR UPDATE` de `CreateReservation`) antes de leer las reservas que caen en el rango y de guardar; `CreateReservation` y `RescheduleReservation` revalidan el espacio bajo ese mismo bloqueo y ya ven el bloqueo guardado. Las pruebas con procesos paralelos son `AbsenceVersusBookingRaceTest` (#101, RE-01) |
-| Cancelar es idempotente | El caso de uso revisa el estado actual dentro de la transacción (previsto, #60) (CA-06) |
+| Cancelar es idempotente | El caso de uso revisa el estado actual dentro de la transacción (CA-06) |
 
 ## Errores
 

@@ -2,7 +2,7 @@
 
 Cliente web de BarberHub: Vue 3, TypeScript, Vite, Vue Router, Pinia y Tailwind CSS 4.
 
-Por ahora solo existe la base del proyecto: una vista de inicio que comprueba que el router funciona. Todavía no hay llamadas a la API ni pantallas de negocio.
+El cliente cubre los recorridos de cada rol: el cliente final (directorio, reserva, pago, bonos, lista de espera, reserva con IA y sus reservas), el dueño y el colaborador de una barbería (agenda, equipo, catálogo, ajustes, bonos e invitaciones) y el operador de plataforma (barberías y alquiler). Consume la API por un único cliente HTTP tipado y sigue la guía visual de [DESIGN.md](DESIGN.md).
 
 ## Requisitos
 
@@ -29,17 +29,21 @@ cp .env.example .env
 | `npm run test`         | Pruebas con Vitest y Vue Test Utils. |
 | `npm run types`        | Genera los tipos de la API.          |
 
-## Variable de entorno
+## Variables de entorno
 
 Se define en `.env` (copia de `.env.example`). Nunca se escriben secretos en el repositorio.
 
-| Variable                    | Valor de ejemplo             | Uso                                                                                                                                  |
-| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `VITE_API_URL`              | `http://127.0.0.1:8000`      | Destino del proxy de desarrollo hacia la API.                                                                                        |
-| `VITE_ONVO_PUBLISHABLE_KEY` | _(vacía)_                    | Llave pública de pruebas de ONVO Pay (`onvo_test_…`). Con otra llave el cliente no llama a ONVO y muestra un error de configuración. |
-| `VITE_ONVO_API_URL`         | `https://api.onvopay.com/v1` | Dirección base de la API de ONVO, a la que el navegador envía los datos de la tarjeta.                                               |
+| Variable                    | Valor de ejemplo             | Uso                                                                                                                                        |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_URL`              | `http://127.0.0.1:8000`      | Destino del proxy de desarrollo hacia la API.                                                                                              |
+| `VITE_ONVO_PUBLISHABLE_KEY` | _(vacía)_                    | Llave pública de pruebas de ONVO Pay (`onvo_test_…`). Con otra llave el cliente no llama a ONVO y muestra un error de configuración.       |
+| `VITE_ONVO_API_URL`         | `https://api.onvopay.com/v1` | Dirección base de la API de ONVO, a la que el navegador envía los datos de la tarjeta.                                                     |
+| `VITE_REVERB_APP_KEY`       | _(vacía)_                    | Llave pública de la aplicación Reverb: es `REVERB_APP_KEY` de la API. Con ella o con el servidor vacíos, la agenda funciona sin «En vivo». |
+| `VITE_REVERB_HOST`          | `localhost`                  | Servidor WebSocket de Reverb al que se conecta el navegador (`REVERB_HOST` de la API).                                                     |
+| `VITE_REVERB_PORT`          | `8080`                       | Puerto del servidor (`REVERB_PORT` de la API). Si se omite, el cliente usa 443 con `https` y 80 con `http`.                                |
+| `VITE_REVERB_SCHEME`        | `http`                       | `http` o `https` (`REVERB_SCHEME` de la API). Si se omite, el cliente usa `https`.                                                         |
 
-Ninguna de estas variables es secreta: todo lo que empieza por `VITE_` se incrusta en el código que descarga el navegador, así que nunca se guarda ahí una llave secreta, un token ni una contraseña (SE-02). La llave de ONVO es la pública de pruebas.
+Ninguna de estas variables es secreta: todo lo que empieza por `VITE_` se incrusta en el código que descarga el navegador, así que nunca se guarda ahí una llave secreta, un token ni una contraseña (SE-02). La llave de ONVO es la pública de pruebas, y las de Reverb son sus datos públicos de conexión: el secreto de Reverb (`REVERB_APP_SECRET`) vive solo en la API y nunca se escribe en el cliente.
 
 ## Tipos de la API
 

@@ -3,11 +3,19 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAccountStore } from '@/stores/account'
 import { useActiveShopStore } from '@/stores/activeShop'
 import { useSessionStore } from '@/stores/session'
-import HomeView from '@/views/HomeView.vue'
 import { installGuards } from './guard'
+import { homeOfPerson } from './home'
 
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'home', component: HomeView },
+  {
+    // No screen of its own: without a session the sign-in page, with one the first screen of the role of the person.
+    // The guard runs first, so a temporary password or a platform operator never reaches this redirect.
+    path: '/',
+    name: 'home',
+    meta: { public: true },
+    component: () => import('@/views/RootRedirectView.vue'),
+    beforeEnter: () => (useSessionStore().isAuthenticated ? homeOfPerson() : { name: 'login' }),
+  },
   {
     path: '/b/:enlace',
     name: 'shop',
