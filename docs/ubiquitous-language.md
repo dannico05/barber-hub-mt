@@ -2,7 +2,7 @@
 
 La misma palabra significa lo mismo en la conversación con el dueño de la barbería, en el contrato de la API, en el código y en la base de datos. Este documento relaciona cada término del negocio con su nombre en cada lugar. Los términos del negocio salen del glosario de `context/business-rules.md`.
 
-> **Estado:** documento inicial (issue #24). Los nombres de código, tablas y API son una propuesta coherente con las reglas; cada uno se confirma cuando su issue lo crea y entonces se actualiza este archivo.
+> Los nombres de código, tablas y API siguen las reglas del negocio. Si un nombre cambia en el código o en una migración, se corrige aquí.
 
 ## Convención de idioma
 
@@ -207,14 +207,14 @@ La cuota (`RentInstallment`, tabla `rent_installments`, módulo `Catalog/RentIns
 
 Mi perfil y Preferencias no son pantallas distintas: son accesos directos a partes de Mi cuenta (RF-45, RF-47, RF-48 y RF-49).
 
-### Perfil público de la barbería (previsto, #187 y #46)
+### Perfil público de la barbería (#187 y #46)
 
 | Negocio | Código | Base de datos | API |
 | --- | --- | --- | --- |
-| Dirección | `address` | `barbershops.address` | `direccion` |
+| Dirección | `Address` (en `PublicProfile`) | `barbershops.address` | `direccion` |
 | Redes sociales (WhatsApp, Instagram, Facebook y TikTok) | `SocialNetwork` | `barbershops.whatsapp_url`, `instagram_url`, `facebook_url`, `tiktok_url` | `redes` |
-| Logo | `logoPath` | `barbershops.logo_path` | `logo` |
-| Banner | `bannerPath` | `barbershops.banner_path` | `banner` |
+| Logo | `BarbershopImages::$logo` (`BarbershopImageKind::Logo`) | `barbershops.logo_path` | `logo` |
+| Banner | `BarbershopImages::$banner` (`BarbershopImageKind::Banner`) | `barbershops.banner_path` | `banner` |
 | Cabecera de la barbería | — (solo cliente web) | — | — |
 | Monograma (iniciales del nombre cuando no hay logo) | — (solo cliente web) | — | — |
 

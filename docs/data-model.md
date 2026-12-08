@@ -4,7 +4,7 @@ El esquema está en tercera forma normal. Este documento describe las entidades 
 
 Las convenciones de nombres, llaves, fechas y dinero están en [database.md](database.md). Toda tabla con `barbershop_id` tiene seguridad a nivel de fila forzada, con las excepciones que lista la sección de ese documento.
 
-> **Estado:** modelo inicial (issue #26), derivado de las reglas de negocio y de los requisitos. Las tablas `users` (#40), `barbershops` y `memberships` (#36), `services` (#45), `opening_hours` y `closures` (#47) ya existen; las demás todavía no: cada una la crea el issue de su módulo (#48 y #56, entre otros) y en ese pull request se actualiza este archivo. Es una propuesta para revisar; las decisiones que no están en los requisitos están marcadas en "Por confirmar".
+> Las tablas de este documento existen en las migraciones de `barberhub-api/database/migrations`. Las decisiones que no están en los requisitos están marcadas en "Por confirmar".
 
 ## Diagrama
 
@@ -630,9 +630,9 @@ Laravel y Sanctum aportan sus propias tablas. Ya existen `personal_access_tokens
 4. **Búsqueda del pago por webhook sin barbería en curso (resuelto en el #65).** Función `locate_payment_of_notice` de la base de datos; ver "Procesos sin sesión" en [database.md](database.md).
 5. **Corte infantil (resuelto en el #56).** CL-05 pide registrarlo a nombre de una persona adulta responsable. Se cumple por construcción, sin columna nueva: no existen cuentas de menores y la reserva queda a nombre de la cuenta de la sesión, que es de una persona adulta; el cuerpo de la reserva no acepta otro cliente. Si más adelante hace falta distinguir los servicios infantiles, sería un campo del catálogo, no de la reserva.
 
-## Columnas previstas del perfil público de la barbería (#187 y #46)
+## Columnas del perfil público de la barbería (#187 y #46)
 
-Propuesta que se confirma cuando cada issue crea su migración. La portada pública se lee sin barbería en curso y `barbershops` no tiene política de fila, así que los datos públicos van en la propia tabla y no en una tabla aparte con seguridad a nivel de fila.
+Las crean las migraciones `add_public_profile_to_barbershops_table` y `add_images_to_barbershops_and_services`. La portada pública se lee sin barbería en curso y `barbershops` no tiene política de fila, así que los datos públicos van en la propia tabla y no en una tabla aparte con seguridad a nivel de fila.
 
 | Tabla | Columna | Tipo | Nulo | Nota |
 | --- | --- | --- | --- | --- |

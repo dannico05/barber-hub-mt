@@ -42,6 +42,7 @@ export interface Screen {
 
 /** Routes that the test does not visit, each with its reason. */
 export const EXEMPT: Record<string, string> = {
+  home: 'Only redirects: «/» has no screen; it sends the person to the sign-in page, or to the first screen of their role, which are registered.',
   catalog:
     'Component catalog: it only exists in development (import.meta.env.DEV), the build drops it, and it is not a screen of the product.',
   'payment-return':
@@ -75,7 +76,6 @@ const SHOP_PATH = '/b/pura-navaja'
 
 export const SCREENS: Record<string, Screen> = {
   // Public
-  home: { session: 'guest', prepare: () => (mockFetch(staffHandler([])), '/') },
   shop: {
     session: 'guest',
     prepare: () => (mockFetch(bookingHandler()), SHOP_PATH),

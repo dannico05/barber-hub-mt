@@ -31,14 +31,14 @@ const personName = computed(() => account.profile?.name ?? session.person?.email
 
 const signingOut = ref(false)
 
-/** Revokes the token (the session store clears it whatever the API answers) and goes home. */
+/** Revokes the token (the session store clears it whatever the API answers) and goes to the sign-in page. */
 async function logout(): Promise<void> {
   if (signingOut.value) return
   signingOut.value = true
   try {
     // Signing out first: while the session lasts, the router would send «/» back to the operator's frame.
     await session.logout()
-    await router.replace('/')
+    await router.replace({ name: 'login' })
   } finally {
     signingOut.value = false
   }

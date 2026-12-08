@@ -93,16 +93,16 @@ describe('LoginView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/negocios'))
   })
 
-  it('without a redirect, a customer with no staff shop goes to «/»', async () => {
+  it('without a redirect, a customer with no staff shop goes to the directory', async () => {
     mockFetch(staffHandler([CLIENT_SHOP]))
     const { wrapper, router } = await mountView(LoginView, '/ingresar')
 
     await fillAndSubmit(wrapper)
 
-    expect(router.currentRoute.value.path).toBe('/')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/barberias'))
   })
 
-  it('if the shops cannot be loaded the login still ends at «/»', async () => {
+  it('if the shops cannot be loaded the login still ends at the directory', async () => {
     mockFetch((request) =>
       request.method === 'POST'
         ? jsonResponse(201, { data: { token: 'tok-1', tipo: 'Bearer' } })
@@ -112,7 +112,7 @@ describe('LoginView', () => {
 
     await fillAndSubmit(wrapper)
 
-    expect(router.currentRoute.value.path).toBe('/')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/barberias'))
   })
 
   it.each(['//evil.com', 'https://evil.com'])(
@@ -126,7 +126,7 @@ describe('LoginView', () => {
 
       await fillAndSubmit(wrapper)
 
-      expect(router.currentRoute.value.path).toBe('/')
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/barberias'))
     },
   )
 
@@ -202,7 +202,7 @@ describe('LoginView', () => {
     await wrapper.get('[role="alert"] button').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/barberias'))
   })
 
   it('a 422 puts the message of the API on its field', async () => {

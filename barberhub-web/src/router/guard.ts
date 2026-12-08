@@ -103,10 +103,18 @@ async function check(to: RouteLocationNormalized): Promise<RouteLocationRaw | tr
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && session.isAuthenticated) return { path: '/' }
+  const needsStaffShop = to.meta.requiresStaffShop === true || to.meta.requiresOwner === true
+  // The list of shops does not depend on the account (neither its data nor its role), so both reads go out together.
+  // `loadStaffShops` never throws, and a 401 on the account clears the store, which drops this answer.
+  let shopsRead: Promise<void> | null = null
   if (session.isAuthenticated) {
     // A temporary password (UP-04) leaves one screen: the mandatory change. The account is read once
     // per session, on the first navigation (a public page that finds the session expired just closes it).
     const account = useAccountStore()
+    if (needsStaffShop) {
+      const shops = useActiveShopStore()
+      if (shops.status !== 'ready') shopsRead = shops.loadStaffShops()
+    }
     await account.ensureLoaded()
     // The read may have ended in a 401, which closes the session.
     if (to.meta.requiresAuth && !session.isAuthenticated) {
@@ -122,10 +130,11 @@ async function check(to: RouteLocationNormalized): Promise<RouteLocationRaw | tr
     // The operator has no shop and no role in any: whatever is not theirs leads to their own frame.
     if (account.platformOperator === true && !operatorMayOpen(to)) return OPERATOR_HOME
   }
-  if (to.meta.requiresStaffShop || to.meta.requiresOwner) {
+  if (needsStaffShop) {
     const shops = useActiveShopStore()
     // After a reload only the stored id is known: the list confirms it.
-    if (shops.status !== 'ready') await shops.loadStaffShops()
+    if (shopsRead !== null) await shopsRead
+    else if (shops.status !== 'ready') await shops.loadStaffShops()
     // A route of one shop (`/barberias/:barberia/...`) opens only for a shop where the person is
     // owner or collaborator; any other id is the same as having none, and the selector decides.
     const requested = to.params.barberia

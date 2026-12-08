@@ -74,9 +74,10 @@ async function logout(): Promise<void> {
   if (signingOut.value) return
   signingOut.value = true
   try {
-    // Leave the staff screen first: with the state already clear its links would have no shop to point to.
-    await router.replace('/')
+    // The sign-in page is for people without a session: with one open, the guard would send the person back to their
+    // shop. So the session ends first, and the screen it leaves is replaced at once.
     await session.logout()
+    await router.replace({ name: 'login' })
   } finally {
     signingOut.value = false
   }
